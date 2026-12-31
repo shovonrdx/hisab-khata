@@ -1,3 +1,4 @@
-#!/usr/bin/env sh
-APP_HOME=$(dirname "$(readlink -f "$0")")
-exec gradle -p "$APP_HOME" "$@"
+#!/bin/sh
+APP_HOME=$( CDPATH= cd -- "$(dirname -- "$0")" && pwd -P )
+CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar
+exec java -classpath "$CLASSPATH" org.gradle.wrapper.GradleWrapperMain "$@"
