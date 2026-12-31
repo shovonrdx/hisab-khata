@@ -94,6 +94,10 @@ class MainActivity : AppCompatActivity() {
             binding.rvTransactions.adapter = adapter
 
             binding.fabAdd.setOnClickListener { showAddTransactionDialog() }
+            binding.quickIncome.setOnClickListener { showAddTransactionDialog(presetIncome = true) }
+            binding.quickExpense.setOnClickListener { showAddTransactionDialog(presetIncome = false) }
+            binding.quickScan.setOnClickListener { showAddTransactionDialog(startScan = true) }
+            binding.quickExport.setOnClickListener { exportCurrentAccount() }
             binding.btnFilterDate.setOnClickListener { showDateFilterPicker() }
             binding.btnFilterDate.setOnLongClickListener {
                 filterDateMillis = null
@@ -102,6 +106,7 @@ class MainActivity : AppCompatActivity() {
                 true
             }
 
+            binding.tvMonthLabel.text = SimpleDateFormat("MMMM yyyy", Locale("bn", "BD")).format(Date())
             setupTabs()
             refresh()
             maybePromptGoogleSignIn()
@@ -186,6 +191,9 @@ class MainActivity : AppCompatActivity() {
         binding.tvBalance.text = formatMoney(balance)
         binding.tvIncome.text = formatMoney(income)
         binding.tvExpense.text = formatMoney(expense)
+        binding.pbExpenseRatio.progress = if (income > 0.0) {
+            ((expense / income) * 100).toInt().coerceIn(0, 100)
+        } else if (expense > 0.0) 100 else 0
 
         adapter.submit(filtered)
         binding.tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
@@ -201,7 +209,7 @@ class MainActivity : AppCompatActivity() {
         val sign = if (amount < 0) "- " else ""
         return "$sign৳ $num"
     }
-    private fun showAddTransactionDialog() {
+    private fun showAddTransactionDialog(presetIncome: Boolean? = null, startScan: Boolean = false) {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_transaction, null)
         val toggleType = dialogView.findViewById<MaterialButtonToggleGroup>(R.id.toggleType)
         val etAmount = dialogView.findViewById<TextInputEditText>(R.id.etAmount)
@@ -211,7 +219,7 @@ class MainActivity : AppCompatActivity() {
         val btnSave = dialogView.findViewById<MaterialButton>(R.id.btnSave)
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancel)
 
-        toggleType.check(R.id.btnTypeExpense)
+        toggleType.check(if (presetIncome == true) R.id.btnTypeIncome else R.id.btnTypeExpense)
 
         val cal = Calendar.getInstance()
         val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale("bn", "BD"))
@@ -273,6 +281,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         dialog.show()
+        if (startScan) {
+            pendingScanTargetAmount = etAmount
+            pendingScanTargetNote = etNote
+            showScanChooser()
+        }
     }
 
     private fun showScanChooser() {

@@ -25,7 +25,7 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
   <img src="docs/screenshots/ui-preview.png" alt="Hisab Khata Bangla money manager app UI preview - dashboard, add transaction, business account" width="100%" />
 </p>
 
-> UI preview mockup showing the Bangla dashboard, date-wise transaction entry, OCR scan button, and business account tab.
+> UI preview mockup of the refreshed MealKhata-inspired green design: overlapping balance card with income/expense ratio bar, quick action tiles (আয় · ব্যয় · স্ক্যান · এক্সপোর্ট), and date-grouped transactions (আজ / গতকাল).
 
 ---
 
@@ -37,6 +37,7 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
 | **ডিফল্ট ব্যক্তিগত হিসাব** | Starts with a default **ব্যক্তিগত** account tab. |
 | **একাধিক হিসাব** | Add business/other accounts (e.g., ব্যবসায়িক, পারিবারিক). Long-press a non-default tab to delete it. |
 | **আয়/ব্যয় এন্ট্রি** | Add income/expense with amount, note, and date (date picker). |
+| **নতুন UI (মিল খাতা-অনুপ্রাণিত)** | Fresh green header, overlapping balance card with expense-ratio bar, quick action tiles (আয়/ব্যয়/স্ক্যান/এক্সপোর্ট), and **তারিখ অনুযায়ী গ্রুপ করা** লেনদেন (আজ / গতকাল)। |
 | **তারিখ অনুযায়ী দেখা** | Filter transactions by a selected date; long-press the date label to show all. |
 | **OCR স্ক্যান** | Scan text/numbers from camera or gallery using ML Kit and auto-fill amount/note. |
 | **লোকাল সেভ (Offline)** | All data is saved locally on-device in app-private JSON storage (works offline). |
