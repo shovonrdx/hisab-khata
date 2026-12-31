@@ -53,9 +53,9 @@ object ScanParser {
             val amountValue = amountMatch.value.replace(",", "").toDoubleOrNull() ?: continue
             if (amountValue <= 0.0) continue
 
-            var note = (line.substring(0, amountMatch.range.first) + " " +
-                line.substring(amountMatch.range.last + 1)).trim()
-
+            val before = line.substring(0, amountMatch.range.first)
+            val after = line.substring(amountMatch.range.last + 1)
+            var note = if (before.isNotBlank() || after.isNotBlank()) (before + " " + after).trim() else ""
             note = cleanNote(note)
             note = note.replace(Regex("""\s*(টাকা|taka|tk)\s*$""", RegexOption.IGNORE_CASE), "")
             note = cleanNote(note)

@@ -593,6 +593,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Fill the single add dialog (one entry) or open the editable multi-entry review list. */
     private fun handleScanEntries(entries: List<ScanEntry>, rawText: String?) {
+        // If coming from the add dialog and we have 1 or fewer entries, fill the form directly
         if (scanFromAddDialog && entries.size <= 1) {
             val first = entries.firstOrNull()
             val amountStr = first?.amountText
@@ -611,10 +612,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        // Otherwise, open the multi-entry review dialog
         if (scanFromAddDialog) {
             activeAddDialog?.dismiss()
         }
         val rows = if (entries.isEmpty()) {
+            // Fallback: show first few raw OCR lines as a single note entry
             val fallbackNote = rawText.orEmpty().lines()
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
@@ -763,8 +766,10 @@ class MainActivity : AppCompatActivity() {
 
         fun updateScrollHeight() {
             if (holders.size > 3) {
+                val rowHeight = (56 * resources.displayMetrics.density).toInt()  // approximate row height
+                val totalHeight = holders.size * rowHeight + (holders.size - 1) * 8
                 scroll.layoutParams = scroll.layoutParams.apply {
-                    height = (316 * resources.displayMetrics.density).toInt()
+                    height = totalHeight.coerceAtLeast(0)
                 }
             } else {
                 scroll.layoutParams = scroll.layoutParams.apply {

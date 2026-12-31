@@ -44,13 +44,14 @@ Rules:
     suspend fun prepareImage(context: Context, uri: Uri): PreparedImage? = withContext(Dispatchers.IO) {
         try {
             val resolver = context.contentResolver
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+            // Decode once to get bounds + bitmap; reuse for sample calculation + JPEG output.
+            val optsInit = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, optsInit) }
+            if (optsInit.outWidth <= 0 || optsInit.outHeight <= 0) return@withContext null
 
             var sample = 1
-            var w = bounds.outWidth
-            var h = bounds.outHeight
+            var w = optsInit.outWidth
+            var h = optsInit.outHeight
             while (w / 2 >= MAX_IMAGE_DIM || h / 2 >= MAX_IMAGE_DIM) {
                 sample *= 2
                 w /= 2
@@ -60,15 +61,14 @@ Rules:
             val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
                 ?: return@withContext null
 
+            // Compute scale factor: if we already downsampled (sample>1), use 1x;
+            // otherwise downscale to MAX_IMAGE_DIM.
             val maxSide = maxOf(decoded.width, decoded.height)
-            val bitmap: Bitmap = if (maxSide > MAX_IMAGE_DIM) {
-                val scale = MAX_IMAGE_DIM.toFloat() / maxSide
-                Bitmap.createScaledBitmap(
-                    decoded,
-                    (decoded.width * scale).toInt().coerceAtLeast(1),
-                    (decoded.height * scale).toInt().coerceAtLeast(1),
-                    true
-                )
+            val scale = if (sample > 1) 1f else MAX_IMAGE_DIM.toFloat() / maxSide
+            val scaledWidth = (decoded.width * scale).toInt().coerceAtLeast(1)
+            val scaledHeight = (decoded.height * scale).toInt().coerceAtLeast(1)
+            val bitmap = if (scale < 1f) {
+                Bitmap.createScaledBitmap(decoded, scaledWidth, scaledHeight, true)
             } else {
                 decoded
             }
