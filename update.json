@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.0.2",
-  "apkUrl": "https://github.com/shovonrdx/hisab-khata/releases/download/v1.0.2/HisabKhata-v1.0.2.apk",
-  "changelog": "• নতুন ফ্রেশ গ্রিন UI (মিল খাতা স্টাইল)\n• ব্যালেন্স কার্ডে ব্যয়-অনুপাত বার ও মাসের চিপ\n• কুইক অ্যাকশন: আয় · ব্যয় · স্ক্যান · এক্সপোর্ট\n• তারিখ অনুযায়ী গ্রুপ করা লেনদেন (আজ / গতকাল)"
+  "versionCode": 4,
+  "versionName": "1.0.3",
+  "apkUrl": "https://github.com/shovonrdx/hisab-khata/releases/download/v1.0.3/HisabKhata-v1.0.3.apk",
+  "changelog": "• নতুন: দেনা-পাওনার হিসাব (মোট পাওনা/দেনা কার্ড, বিস্তারিত তালিকা)\n• পাওনা/দেনা যোগ, নোট ও তারিখসহ; পরিশোধে মুছে ফেলা\n• Excel এক্সপোর্টে আলাদা দেনা-পাওনা শিট\n• Drive ব্যাকআপে দেনা-পাওনাও থাকে"
 }
