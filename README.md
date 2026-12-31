@@ -22,7 +22,7 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
 ## 📸 UI Preview
 
 <p align="center">
-  <img src="docs/screenshots/ui-preview.png" alt="Hisab Khata Bangla money manager app UI preview - dashboard, add transaction, business account" width="100%" />
+  <img src="docs/screenshots/ui-preview-2.png" alt="Hisab Khata Bangla money manager app UI preview - dashboard, add transaction, business account" width="100%" />
 </p>
 
 > UI preview mockup of the refreshed MealKhata-inspired green design: overlapping balance card with income/expense ratio bar, quick action tiles (আয় · ব্যয় · স্ক্যান · এক্সপোর্ট), and date-grouped transactions (আজ / গতকাল), and a দেনা-পাওনা (debts & receivables) card with a full detail dialog.
