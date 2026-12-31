@@ -27,6 +27,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.hisabkhata.app.data.TransactionStore
 import com.hisabkhata.app.databinding.ActivityMainBinding
 import com.hisabkhata.app.model.Account
+import com.hisabkhata.app.model.Debt
 import com.hisabkhata.app.model.Transaction
 import com.hisabkhata.app.ui.TransactionAdapter
 import kotlinx.coroutines.launch
@@ -98,6 +99,7 @@ class MainActivity : AppCompatActivity() {
             binding.quickExpense.setOnClickListener { showAddTransactionDialog(presetIncome = false) }
             binding.quickScan.setOnClickListener { showAddTransactionDialog(startScan = true) }
             binding.quickExport.setOnClickListener { exportCurrentAccount() }
+            binding.cardDebts.setOnClickListener { showDebtsDialog() }
             binding.btnFilterDate.setOnClickListener { showDateFilterPicker() }
             binding.btnFilterDate.setOnLongClickListener {
                 filterDateMillis = null
@@ -197,6 +199,169 @@ class MainActivity : AppCompatActivity() {
 
         adapter.submit(filtered)
         binding.tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+
+        val debts = store.debtsFor(selectedAccountId)
+        val receivable = debts.filter { it.type == Debt.Type.RECEIVABLE }.sumOf { it.amount }
+        val payable = debts.filter { it.type == Debt.Type.PAYABLE }.sumOf { it.amount }
+        binding.tvReceivable.text = formatMoney(receivable)
+        binding.tvPayable.text = formatMoney(payable)
+    }
+
+    // ---------------- দেনা-পাওনা (Debts) ----------------
+
+    private fun showDebtsDialog() {
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_debts, null)
+        val container = view.findViewById<android.widget.LinearLayout>(R.id.debtListContainer)
+        val tvTotalReceivable = view.findViewById<android.widget.TextView>(R.id.tvTotalReceivable)
+        val tvTotalPayable = view.findViewById<android.widget.TextView>(R.id.tvTotalPayable)
+        val tvEmpty = view.findViewById<android.widget.TextView>(R.id.tvDebtEmpty)
+        val btnAdd = view.findViewById<MaterialButton>(R.id.btnAddDebt)
+        val btnClose = view.findViewById<MaterialButton>(R.id.btnCloseDebts)
+
+        val dialog = MaterialAlertDialogBuilder(this).setView(view).create()
+
+        fun render() {
+            val debts = store.debtsFor(selectedAccountId).sortedByDescending { it.timestamp }
+            val receivable = debts.filter { it.type == Debt.Type.RECEIVABLE }.sumOf { it.amount }
+            val payable = debts.filter { it.type == Debt.Type.PAYABLE }.sumOf { it.amount }
+            tvTotalReceivable.text = formatMoney(receivable)
+            tvTotalPayable.text = formatMoney(payable)
+            tvEmpty.visibility = if (debts.isEmpty()) View.VISIBLE else View.GONE
+            container.removeAllViews()
+
+            val dateFmt = SimpleDateFormat("d MMM yyyy", Locale("bn", "BD"))
+            val itemView = LayoutInflater.from(this)
+            for (d in debts) {
+                val row = itemView.inflate(R.layout.item_debt, container, false)
+                val icon = row.findViewById<android.widget.TextView>(R.id.tvDebtIcon)
+                val person = row.findViewById<android.widget.TextView>(R.id.tvDebtPerson)
+                val meta = row.findViewById<android.widget.TextView>(R.id.tvDebtMeta)
+                val amount = row.findViewById<android.widget.TextView>(R.id.tvDebtAmount)
+                val settle = row.findViewById<android.widget.TextView>(R.id.btnSettleDebt)
+
+                val isReceivable = d.type == Debt.Type.RECEIVABLE
+                icon.text = if (isReceivable) "↓" else "↑"
+                icon.setBackgroundResource(if (isReceivable) R.drawable.bg_circle_green else R.drawable.bg_circle_red)
+                icon.setTextColor(ContextCompat.getColor(this, if (isReceivable) R.color.income_green else R.color.expense_red))
+                person.text = d.person.ifBlank { if (isReceivable) "পাওনা" else "দেনা" }
+                val metaText = buildString {
+                    append(if (isReceivable) "পাওনা" else "দেনা")
+                    append(" · ")
+                    append(dateFmt.format(Date(d.timestamp)))
+                    if (d.note.isNotBlank()) {
+                        append(" · ")
+                        append(d.note)
+                    }
+                }
+                meta.text = metaText
+                amount.text = formatMoney(d.amount)
+                amount.setTextColor(ContextCompat.getColor(this, if (isReceivable) R.color.income_green else R.color.expense_red))
+
+                settle.setOnClickListener {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.debt_settled)
+                        .setMessage(getString(R.string.debt_settle_confirm) + "\n\n${d.person}")
+                        .setNegativeButton(R.string.no, null)
+                        .setPositiveButton(R.string.yes) { _, _ ->
+                            store.deleteDebt(d.id)
+                            render()
+                            refreshTransactionsOnly()
+                            Toast.makeText(this, R.string.debt_deleted, Toast.LENGTH_SHORT).show()
+                        }
+                        .show()
+                }
+                row.setOnLongClickListener {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.delete)
+                        .setMessage(getString(R.string.delete_confirm) + "\n\n${d.person}")
+                        .setNegativeButton(R.string.no, null)
+                        .setPositiveButton(R.string.yes) { _, _ ->
+                            store.deleteDebt(d.id)
+                            render()
+                            refreshTransactionsOnly()
+                            Toast.makeText(this, R.string.debt_deleted, Toast.LENGTH_SHORT).show()
+                        }
+                        .show()
+                    true
+                }
+                container.addView(row)
+            }
+        }
+
+        btnAdd.setOnClickListener {
+            showAddDebtDialog {
+                render()
+                refreshTransactionsOnly()
+            }
+        }
+        btnClose.setOnClickListener {
+            dialog.dismiss()
+            refreshTransactionsOnly()
+        }
+        render()
+        dialog.show()
+    }
+
+    private fun showAddDebtDialog(onSaved: () -> Unit) {
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_add_debt, null)
+        val toggle = view.findViewById<MaterialButtonToggleGroup>(R.id.toggleDebtType)
+        val etPerson = view.findViewById<TextInputEditText>(R.id.etPerson)
+        val etAmount = view.findViewById<TextInputEditText>(R.id.etDebtAmount)
+        val etNote = view.findViewById<TextInputEditText>(R.id.etDebtNote)
+        val etDate = view.findViewById<TextInputEditText>(R.id.etDebtDate)
+        val btnSave = view.findViewById<MaterialButton>(R.id.btnSaveDebt)
+        val btnCancel = view.findViewById<MaterialButton>(R.id.btnCancelDebt)
+
+        toggle.check(R.id.btnTypeReceivable)
+
+        val cal = Calendar.getInstance()
+        val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale("bn", "BD"))
+        etDate.setText(dateFormat.format(cal.time))
+        etDate.setOnClickListener {
+            DatePickerDialog(this, { _, y, m, d ->
+                cal.set(Calendar.YEAR, y)
+                cal.set(Calendar.MONTH, m)
+                cal.set(Calendar.DAY_OF_MONTH, d)
+                etDate.setText(dateFormat.format(cal.time))
+            }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+        }
+
+        val dialog = MaterialAlertDialogBuilder(this).setView(view).create()
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnSave.setOnClickListener {
+            val person = etPerson.text?.toString()?.trim().orEmpty()
+            if (person.isBlank()) {
+                etPerson.error = getString(R.string.person_error)
+                return@setOnClickListener
+            }
+            val amountText = etAmount.text?.toString()?.trim().orEmpty()
+                .replace(",", "").replace("৳", "").replace(" ", "")
+            val amount = amountText.toDoubleOrNull()
+            if (amount == null || amount <= 0.0) {
+                etAmount.error = getString(R.string.amount_error)
+                return@setOnClickListener
+            }
+            val type = if (toggle.checkedButtonId == R.id.btnTypePayable) Debt.Type.PAYABLE else Debt.Type.RECEIVABLE
+            val now = Calendar.getInstance()
+            cal.set(Calendar.HOUR_OF_DAY, now.get(Calendar.HOUR_OF_DAY))
+            cal.set(Calendar.MINUTE, now.get(Calendar.MINUTE))
+            cal.set(Calendar.SECOND, now.get(Calendar.SECOND))
+            store.addDebt(
+                Debt(
+                    id = System.currentTimeMillis(),
+                    accountId = selectedAccountId,
+                    type = type,
+                    person = person,
+                    amount = amount,
+                    note = etNote.text?.toString()?.trim().orEmpty(),
+                    timestamp = cal.timeInMillis
+                )
+            )
+            dialog.dismiss()
+            Toast.makeText(this, R.string.debt_saved, Toast.LENGTH_SHORT).show()
+            onSaved()
+        }
+        dialog.show()
     }
 
     private fun formatMoney(amount: Double): String {
@@ -446,7 +611,7 @@ class MainActivity : AppCompatActivity() {
     private fun exportCurrentAccount() {
         val account = accounts.find { it.id == selectedAccountId } ?: accounts.firstOrNull() ?: return
         val txs = store.transactionsFor(account.id)
-        val file = ExcelExporter.export(this, account, txs)
+        val file = ExcelExporter.export(this, account, txs, store.debtsFor(account.id))
         if (file != null) {
             Toast.makeText(this, R.string.export_success, Toast.LENGTH_SHORT).show()
             ExcelExporter.share(this, file)

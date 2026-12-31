@@ -69,4 +69,22 @@
     <string name="menu_more">আরও</string>
     <string name="check_updates">আপডেট চেক করুন</string>
     <string name="update_now">আপডেট করুন</string>
+    <string name="debt_title">দেনা-পাওনার হিসাব</string>
+    <string name="debt_details">বিস্তারিত</string>
+    <string name="receivable">পাওনা</string>
+    <string name="payable">দেনা</string>
+    <string name="debt_add">নতুন দেনা-পাওনা</string>
+    <string name="debt_empty">এখনও কোনো দেনা-পাওনা নেই।\n“নতুন দেনা-পাওনা” চাপ দিয়ে যোগ করুন।</string>
+    <string name="debt_saved">দেনা-পাওনা সংরক্ষণ হয়েছে</string>
+    <string name="debt_deleted">এন্ট্রি মুছে ফেলা হয়েছে</string>
+    <string name="debt_settled">পরিশোধ</string>
+    <string name="debt_settle_confirm">এই দেনা-পাওনাটি পরিশোধ হিসেবে মুছে ফেলবেন?</string>
+    <string name="person_name">কার নাম / প্রতিষ্ঠান</string>
+    <string name="person_error">নাম লিখুন</string>
+    <string name="close">বন্ধ করুন</string>
+    <string name="date">তারিখ</string>
+    <string name="debt_in_sheet">দেনা-পাওনা</string>
+    <string name="debt_sheet_type">ধরন</string>
+    <string name="debt_sheet_person">নাম</string>
+    <string name="debt_sheet_note">নোট</string>
 </resources>
