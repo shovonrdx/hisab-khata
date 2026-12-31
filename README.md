@@ -109,6 +109,37 @@ app/build/outputs/apk/debug/app-debug.apk
 
 ---
 
+
+---
+
+## 🔄 OTA Updates
+
+This app includes a lightweight **in-app OTA update system** (same pattern as Allioyth):
+
+- On launch, the app checks `update.json` hosted in this repository.
+- If a newer `versionCode` is available, a dialog shows the changelog with an **আপডেট করুন** button.
+- Tapping it downloads the APK via Android `DownloadManager` and opens the installer (data is kept on update).
+- You can also check manually from **মেনু → আপডেট চেক করুন**.
+
+### How to publish a new version
+
+1. Update `versionCode` and `versionName` in `app/build.gradle.kts`.
+2. Build the APK: `./gradlew assembleDebug`
+3. Create a GitHub Release with tag `vX.Y.Z` and attach the APK.
+4. Update root `update.json`:
+   ```json
+   {
+     "versionCode": 3,
+     "versionName": "1.0.2",
+     "apkUrl": "https://github.com/shovonrdx/hisab-khata/releases/download/v1.0.2/HisabKhata-v1.0.2.apk",
+     "changelog": "• কী কী বদলানো হয়েছে"
+   }
+   ```
+   (Change `apkUrl` to match your new tag/asset name.)
+5. Commit `update.json` to `main` — installed apps will see the update on next launch.
+
+---
+
 ## 🔐 Google Drive Backup Setup (Optional)
 
 Google Drive backup needs OAuth configuration in Google Cloud Console:

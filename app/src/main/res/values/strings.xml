@@ -67,4 +67,6 @@
     <string name="amount_hint">০</string>
     <string name="exported_file_name">hisab_khata</string>
     <string name="menu_more">আরও</string>
+    <string name="check_updates">আপডেট চেক করুন</string>
+    <string name="update_now">আপডেট করুন</string>
 </resources>

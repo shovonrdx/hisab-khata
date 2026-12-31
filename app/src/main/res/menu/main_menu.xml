@@ -10,6 +10,10 @@
         android:title="@string/export_excel"
         app:showAsAction="never" />
     <item
+        android:id="@+id/action_check_updates"
+        android:title="@string/check_updates"
+        app:showAsAction="never" />
+    <item
         android:id="@+id/action_google_sign_in"
         android:title="@string/google_sign_in"
         app:showAsAction="never" />

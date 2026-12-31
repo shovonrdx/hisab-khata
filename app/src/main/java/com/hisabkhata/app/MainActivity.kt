@@ -9,17 +9,13 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.common.api.ApiException
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -45,11 +41,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var store: TransactionStore
     private lateinit var adapter: TransactionAdapter
-    private lateinit var driveBackup: DriveBackupManager
+    private var driveBackup: DriveBackupManager? = null
 
     private var accounts: List<Account> = emptyList()
     private var selectedAccountId: Long = 1L
     private var filterDateMillis: Long? = null // start-of-day millis for filter
+    private var suppressTabCallback = false
 
     // For OCR
     private var pendingScanTargetAmount: TextInputEditText? = null
@@ -58,12 +55,11 @@ class MainActivity : AppCompatActivity() {
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
     private val signInLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
         try {
-            task.getResult(ApiException::class.java)
+            val task = com.google.android.gms.auth.api.signin.GoogleSignIn.getSignedInAccountFromIntent(result.data)
+            task.getResult(com.google.android.gms.common.api.ApiException::class.java)
             Toast.makeText(this, R.string.sign_in_success, Toast.LENGTH_SHORT).show()
             invalidateOptionsMenu()
-            // After sign-in, offer to restore if local is empty
             maybePromptRestore()
         } catch (_: Exception) {
             Toast.makeText(this, R.string.sign_in_fail, Toast.LENGTH_SHORT).show()
@@ -85,48 +81,50 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        setSupportActionBar(binding.toolbar)
+        try {
+            binding = ActivityMainBinding.inflate(layoutInflater)
+            setContentView(binding.root)
+            setSupportActionBar(binding.toolbar)
 
-        store = TransactionStore(this)
-        driveBackup = DriveBackupManager(this)
+            store = TransactionStore(this)
+            driveBackup = runCatching { DriveBackupManager(this) }.getOrNull()
 
-        adapter = TransactionAdapter { tx -> confirmDeleteTransaction(tx) }
-        binding.rvTransactions.layoutManager = LinearLayoutManager(this)
-        binding.rvTransactions.adapter = adapter
+            adapter = TransactionAdapter { tx -> confirmDeleteTransaction(tx) }
+            binding.rvTransactions.layoutManager = LinearLayoutManager(this)
+            binding.rvTransactions.adapter = adapter
 
-        binding.fabAdd.setOnClickListener { showAddTransactionDialog() }
-        binding.btnFilterDate.setOnClickListener { showDateFilterPicker() }
-        binding.btnFilterDate.setOnLongClickListener {
-            filterDateMillis = null
-            binding.tvDateFilter.text = "সব তারিখ"
+            binding.fabAdd.setOnClickListener { showAddTransactionDialog() }
+            binding.btnFilterDate.setOnClickListener { showDateFilterPicker() }
+            binding.btnFilterDate.setOnLongClickListener {
+                filterDateMillis = null
+                binding.tvDateFilter.text = "সব তারিখ"
+                refresh()
+                true
+            }
+
+            setupTabs()
             refresh()
-            true
+            maybePromptGoogleSignIn()
+            checkForUpdatesSilently()
+        } catch (e: Exception) {
+            // Prevent white screen crash; show a minimal error message
+            Toast.makeText(this, "অ্যাপ চালু করতে সমস্যা: ${e.message}", Toast.LENGTH_LONG).show()
         }
-
-        setupTabs()
-        refresh()
-        maybePromptGoogleSignIn()
     }
 
     private fun setupTabs() {
         binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) {
-                val acc = accounts.getOrNull(tab?.position ?: 0) ?: return
+                if (suppressTabCallback) return
+                val acc = accounts.getOrNull(tab?.position ?: -1) ?: return
+                if (selectedAccountId == acc.id) return
                 selectedAccountId = acc.id
                 filterDateMillis = null
                 binding.tvDateFilter.text = "সব তারিখ"
-                refresh()
+                refreshTransactionsOnly()
             }
             override fun onTabUnselected(tab: TabLayout.Tab?) {}
             override fun onTabReselected(tab: TabLayout.Tab?) {}
-        })
-
-        // Long press to delete non-default account
-        binding.tabLayout.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {}
-            override fun onViewDetachedFromWindow(v: View) {}
         })
     }
 
@@ -137,10 +135,10 @@ class MainActivity : AppCompatActivity() {
         }
         val selectedIndex = accounts.indexOfFirst { it.id == selectedAccountId }.coerceAtLeast(0)
 
-        // Rebuild tabs only if changed
         val currentNames = (0 until binding.tabLayout.tabCount).map { binding.tabLayout.getTabAt(it)?.text?.toString() }
         val newNames = accounts.map { it.name }
         if (currentNames != newNames) {
+            suppressTabCallback = true
             binding.tabLayout.removeAllTabs()
             accounts.forEach { acc ->
                 binding.tabLayout.addTab(binding.tabLayout.newTab().setText(acc.name))
@@ -148,18 +146,32 @@ class MainActivity : AppCompatActivity() {
             // Attach long click listeners on tabs
             for (i in 0 until binding.tabLayout.tabCount) {
                 val tabView = binding.tabLayout.getTabAt(i)?.view
+                val index = i
                 tabView?.setOnLongClickListener {
-                    val acc = accounts.getOrNull(i) ?: return@setOnLongClickListener false
+                    val acc = accounts.getOrNull(index) ?: return@setOnLongClickListener false
                     confirmDeleteAccount(acc)
                     true
                 }
             }
             binding.tabLayout.getTabAt(selectedIndex)?.select()
+            suppressTabCallback = false
+        } else {
+            // Ensure correct selection without triggering callback loop
+            val currentSelected = binding.tabLayout.selectedTabPosition
+            if (currentSelected != selectedIndex) {
+                suppressTabCallback = true
+                binding.tabLayout.getTabAt(selectedIndex)?.select()
+                suppressTabCallback = false
+            }
         }
     }
 
     private fun refresh() {
         loadAccounts()
+        refreshTransactionsOnly()
+    }
+
+    private fun refreshTransactionsOnly() {
         val all = store.transactionsFor(selectedAccountId)
         val filtered = if (filterDateMillis != null) {
             val start = startOfDay(filterDateMillis!!)
@@ -189,7 +201,6 @@ class MainActivity : AppCompatActivity() {
         val sign = if (amount < 0) "- " else ""
         return "$sign৳ $num"
     }
-
     private fun showAddTransactionDialog() {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_transaction, null)
         val toggleType = dialogView.findViewById<MaterialButtonToggleGroup>(R.id.toggleType)
@@ -242,7 +253,6 @@ class MainActivity : AppCompatActivity() {
                 Transaction.Type.EXPENSE
             }
             val note = etNote.text?.toString()?.trim().orEmpty()
-            // preserve selected date but use current time-of-day for ordering
             val now = Calendar.getInstance()
             cal.set(Calendar.HOUR_OF_DAY, now.get(Calendar.HOUR_OF_DAY))
             cal.set(Calendar.MINUTE, now.get(Calendar.MINUTE))
@@ -264,6 +274,7 @@ class MainActivity : AppCompatActivity() {
 
         dialog.show()
     }
+
     private fun showScanChooser() {
         val options = arrayOf(getString(R.string.scan_camera), getString(R.string.scan_gallery))
         MaterialAlertDialogBuilder(this)
@@ -284,11 +295,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchCamera() {
-        val dir = File(cacheDir, "images").apply { mkdirs() }
-        val file = File(dir, "scan_${System.currentTimeMillis()}.jpg")
-        val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
-        tempCameraUri = uri
-        takePictureLauncher.launch(uri)
+        try {
+            val dir = File(cacheDir, "images").apply { mkdirs() }
+            val file = File(dir, "scan_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
+            tempCameraUri = uri
+            takePictureLauncher.launch(uri)
+        } catch (e: Exception) {
+            Toast.makeText(this, "ক্যামেরা চালু করা যায়নি: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun runOcrOnUri(uri: Uri) {
@@ -301,16 +316,13 @@ class MainActivity : AppCompatActivity() {
                         Toast.makeText(this, R.string.scan_no_text, Toast.LENGTH_SHORT).show()
                         return@addOnSuccessListener
                     }
-                    // Extract first number as amount, rest as note
                     val numberRegex = Regex("""([0-9০-৯]+(?:[.,][0-9০-৯]+)?)""")
                     val match = numberRegex.find(text)
                     val amountStr = match?.value?.let { toEnglishDigits(it).replace(",", "") }
                     val noteStr = text.replace("\n", " ").trim()
 
                     pendingScanTargetAmount?.let { et ->
-                        if (!amountStr.isNullOrBlank() && et.text.isNullOrBlank()) {
-                            et.setText(amountStr)
-                        }
+                        if (!amountStr.isNullOrBlank() && et.text.isNullOrBlank()) et.setText(amountStr)
                     }
                     pendingScanTargetNote?.let { et ->
                         val existing = et.text?.toString()?.trim().orEmpty()
@@ -369,7 +381,6 @@ class MainActivity : AppCompatActivity() {
             selectedAccountId = acc.id
             dialog.dismiss()
             refresh()
-            // select the new tab
             val idx = accounts.indexOfFirst { it.id == acc.id }
             if (idx >= 0) binding.tabLayout.getTabAt(idx)?.select()
             Toast.makeText(this, R.string.account_added, Toast.LENGTH_SHORT).show()
@@ -405,7 +416,7 @@ class MainActivity : AppCompatActivity() {
             filterDateMillis = c.timeInMillis
             val fmt = SimpleDateFormat("dd MMM yyyy", Locale("bn", "BD"))
             binding.tvDateFilter.text = "তারিখ: ${fmt.format(Date(filterDateMillis!!))} (সব দেখতে দীর্ঘ চাপুন)"
-            refresh()
+            refreshTransactionsOnly()
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
     }
 
@@ -420,7 +431,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun exportCurrentAccount() {
-        val account = accounts.find { it.id == selectedAccountId } ?: return
+        val account = accounts.find { it.id == selectedAccountId } ?: accounts.firstOrNull() ?: return
         val txs = store.transactionsFor(account.id)
         val file = ExcelExporter.export(this, account, txs)
         if (file != null) {
@@ -432,22 +443,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun maybePromptGoogleSignIn() {
+        val backup = driveBackup ?: return
         val prefs = getSharedPreferences("hisab_prefs", MODE_PRIVATE)
         val prompted = prefs.getBoolean("backup_prompted", false)
-        if (prompted || driveBackup.isSignedIn()) return
+        if (prompted || backup.isSignedIn()) return
         prefs.edit().putBoolean("backup_prompted", true).apply()
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.backup_prompt_title)
             .setMessage(R.string.backup_prompt_msg)
             .setNegativeButton(R.string.not_now, null)
             .setPositiveButton(R.string.sign_in) { _, _ ->
-                signInLauncher.launch(driveBackup.getSignInIntent())
+                signInLauncher.launch(backup.getSignInIntent())
             }
             .show()
     }
 
     private fun maybePromptRestore() {
-        // If local data is basically empty, offer restore
         val data = store.load()
         if (data.transactions.isNotEmpty()) return
         MaterialAlertDialogBuilder(this)
@@ -459,15 +470,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun backupToDrive() {
-        if (!driveBackup.isSignedIn()) {
+        val backup = driveBackup
+        if (backup == null || !backup.isSignedIn()) {
             Toast.makeText(this, R.string.sign_in_first, Toast.LENGTH_SHORT).show()
-            signInLauncher.launch(driveBackup.getSignInIntent())
+            driveBackup?.let { signInLauncher.launch(it.getSignInIntent()) }
             return
         }
         val json = store.exportJson().ifBlank { "{\"accounts\":[],\"transactions\":[]}" }
         Toast.makeText(this, "ব্যাকআপ হচ্ছে...", Toast.LENGTH_SHORT).show()
         lifecycleScope.launch {
-            val result = driveBackup.backup(json)
+            val result = backup.backup(json)
             if (result.isSuccess) {
                 Toast.makeText(this@MainActivity, R.string.backup_success, Toast.LENGTH_SHORT).show()
             } else {
@@ -477,14 +489,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun restoreFromDrive() {
-        if (!driveBackup.isSignedIn()) {
+        val backup = driveBackup
+        if (backup == null || !backup.isSignedIn()) {
             Toast.makeText(this, R.string.sign_in_first, Toast.LENGTH_SHORT).show()
-            signInLauncher.launch(driveBackup.getSignInIntent())
+            driveBackup?.let { signInLauncher.launch(it.getSignInIntent()) }
             return
         }
         Toast.makeText(this, "রিস্টোর হচ্ছে...", Toast.LENGTH_SHORT).show()
         lifecycleScope.launch {
-            val result = driveBackup.restore()
+            val result = backup.restore()
             if (result.isSuccess) {
                 val ok = store.importJson(result.getOrNull().orEmpty())
                 if (ok) {
@@ -500,9 +513,64 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // ---------------- OTA Update ----------------
+
+    private fun checkForUpdatesSilently() {
+        lifecycleScope.launch {
+            val result = UpdateManager.check()
+            result.onSuccess { manifest ->
+                if (manifest != null && !isFinishing) showUpdateDialog(manifest)
+            }
+        }
+    }
+
+    private fun checkForUpdatesManually() {
+        Toast.makeText(this, "আপডেট খোঁজা হচ্ছে...", Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val result = UpdateManager.check()
+            result.onSuccess { manifest ->
+                if (manifest != null) {
+                    showUpdateDialog(manifest)
+                } else {
+                    Toast.makeText(this@MainActivity, "আপনি সর্বশেষ ভার্সন ব্যবহার করছেন", Toast.LENGTH_SHORT).show()
+                }
+            }.onFailure { e ->
+                Toast.makeText(this@MainActivity, "আপডেট চেক ব্যর্থ: ${e.message ?: "নেটওয়ার্ক সমস্যা"}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun showUpdateDialog(manifest: UpdateManager.Manifest) {
+        val msg = buildString {
+            append("নতুন ভার্সন ${manifest.versionName} উপলব্ধ!\n")
+            if (manifest.changelog.isNotBlank()) {
+                append("\n")
+                append(manifest.changelog)
+            }
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("আপডেট উপলব্ধ")
+            .setMessage(msg)
+            .setNegativeButton(R.string.not_now, null)
+            .setPositiveButton(R.string.update_now) { _, _ ->
+                if (!UpdateManager.canInstall(this)) {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle("ইনস্টল পারমিশন প্রয়োজন")
+                        .setMessage("এই ফোনে APK ইনস্টল করতে Settings-এ অনুমতি দিতে হবে।")
+                        .setNegativeButton(R.string.not_now, null)
+                        .setPositiveButton("Settings") { _, _ ->
+                            UpdateManager.openUnknownSourcesSettings(this)
+                        }
+                        .show()
+                }
+                UpdateManager.downloadAndInstall(this, manifest)
+            }
+            .show()
+    }
+
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
-        val signedIn = driveBackup.isSignedIn()
+        val signedIn = driveBackup?.isSignedIn() == true
         menu.findItem(R.id.action_google_sign_in)?.isVisible = !signedIn
         menu.findItem(R.id.action_sign_out)?.isVisible = signedIn
         return true
@@ -512,11 +580,15 @@ class MainActivity : AppCompatActivity() {
         return when (item.itemId) {
             R.id.action_add_account -> { showAddAccountDialog(); true }
             R.id.action_export -> { exportCurrentAccount(); true }
-            R.id.action_google_sign_in -> { signInLauncher.launch(driveBackup.getSignInIntent()); true }
+            R.id.action_check_updates -> { checkForUpdatesManually(); true }
+            R.id.action_google_sign_in -> {
+                driveBackup?.let { signInLauncher.launch(it.getSignInIntent()) }
+                true
+            }
             R.id.action_backup -> { backupToDrive(); true }
             R.id.action_restore -> { restoreFromDrive(); true }
             R.id.action_sign_out -> {
-                driveBackup.signOut {
+                driveBackup?.signOut {
                     Toast.makeText(this, R.string.sign_out_success, Toast.LENGTH_SHORT).show()
                     invalidateOptionsMenu()
                 }
