@@ -3,12 +3,18 @@ package com.hisabkhata.app
 import android.Manifest
 import android.app.DatePickerDialog
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -25,11 +31,14 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.hisabkhata.app.data.TransactionStore
+import com.hisabkhata.app.bangla.AvroPhoneticEngine
+import com.hisabkhata.app.bangla.BanglishTextWatcher
 import com.hisabkhata.app.databinding.ActivityMainBinding
 import com.hisabkhata.app.model.Account
 import com.hisabkhata.app.model.Debt
 import com.hisabkhata.app.model.Transaction
 import com.hisabkhata.app.ui.TransactionAdapter
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
@@ -52,6 +61,8 @@ class MainActivity : AppCompatActivity() {
     // For OCR
     private var pendingScanTargetAmount: TextInputEditText? = null
     private var pendingScanTargetNote: TextInputEditText? = null
+    private var scanFromAddDialog = false
+    private var activeAddDialog: androidx.appcompat.app.AlertDialog? = null
     private var tempCameraUri: Uri? = null
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
@@ -97,7 +108,12 @@ class MainActivity : AppCompatActivity() {
             binding.fabAdd.setOnClickListener { showAddTransactionDialog() }
             binding.quickIncome.setOnClickListener { showAddTransactionDialog(presetIncome = true) }
             binding.quickExpense.setOnClickListener { showAddTransactionDialog(presetIncome = false) }
-            binding.quickScan.setOnClickListener { showAddTransactionDialog(startScan = true) }
+            binding.quickScan.setOnClickListener {
+                scanFromAddDialog = false
+                pendingScanTargetAmount = null
+                pendingScanTargetNote = null
+                showScanChooser()
+            }
             binding.quickExport.setOnClickListener { exportCurrentAccount() }
             binding.cardDebts.setOnClickListener { showDebtsDialog() }
             binding.btnFilterDate.setOnClickListener { showDateFilterPicker() }
@@ -109,6 +125,14 @@ class MainActivity : AppCompatActivity() {
             }
 
             binding.tvMonthLabel.text = SimpleDateFormat("MMMM yyyy", Locale("bn", "BD")).format(Date())
+
+            // Load Avro phonetic rules (Banglish -> Bangla) in the background.
+            lifecycleScope.launch(Dispatchers.IO) {
+                runCatching {
+                    assets.open("phonetic.xml").use { AvroPhoneticEngine.init(it) }
+                }
+            }
+
             setupTabs()
             refresh()
             maybePromptGoogleSignIn()
@@ -311,6 +335,11 @@ class MainActivity : AppCompatActivity() {
         val etDate = view.findViewById<TextInputEditText>(R.id.etDebtDate)
         val btnSave = view.findViewById<MaterialButton>(R.id.btnSaveDebt)
         val btnCancel = view.findViewById<MaterialButton>(R.id.btnCancelDebt)
+        val btnBanglish = view.findViewById<MaterialButton>(R.id.btnBanglishDebt)
+
+        attachBanglish(etPerson)
+        attachBanglish(etNote)
+        bindBanglishToggle(btnBanglish)
 
         toggle.check(R.id.btnTypeReceivable)
 
@@ -381,8 +410,12 @@ class MainActivity : AppCompatActivity() {
         val etNote = dialogView.findViewById<TextInputEditText>(R.id.etNote)
         val etDate = dialogView.findViewById<TextInputEditText>(R.id.etDate)
         val btnScan = dialogView.findViewById<MaterialButton>(R.id.btnScan)
+        val btnBanglish = dialogView.findViewById<MaterialButton>(R.id.btnBanglish)
         val btnSave = dialogView.findViewById<MaterialButton>(R.id.btnSave)
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancel)
+
+        attachBanglish(etNote)
+        bindBanglishToggle(btnBanglish)
 
         toggleType.check(if (presetIncome == true) R.id.btnTypeIncome else R.id.btnTypeExpense)
 
@@ -404,6 +437,7 @@ class MainActivity : AppCompatActivity() {
             .create()
 
         btnScan.setOnClickListener {
+            scanFromAddDialog = true
             pendingScanTargetAmount = etAmount
             pendingScanTargetNote = etNote
             showScanChooser()
@@ -445,8 +479,13 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.saved, Toast.LENGTH_SHORT).show()
         }
 
+        dialog.setOnDismissListener {
+            if (activeAddDialog === dialog) activeAddDialog = null
+        }
+        activeAddDialog = dialog
         dialog.show()
         if (startScan) {
+            scanFromAddDialog = true
             pendingScanTargetAmount = etAmount
             pendingScanTargetNote = etNote
             showScanChooser()
@@ -494,19 +533,44 @@ class MainActivity : AppCompatActivity() {
                         Toast.makeText(this, R.string.scan_no_text, Toast.LENGTH_SHORT).show()
                         return@addOnSuccessListener
                     }
-                    val numberRegex = Regex("""([0-9০-৯]+(?:[.,][0-9০-৯]+)?)""")
-                    val match = numberRegex.find(text)
-                    val amountStr = match?.value?.let { toEnglishDigits(it).replace(",", "") }
-                    val noteStr = text.replace("\n", " ").trim()
+                    val entries = ScanParser.parse(text)
 
-                    pendingScanTargetAmount?.let { et ->
-                        if (!amountStr.isNullOrBlank() && et.text.isNullOrBlank()) et.setText(amountStr)
+                    if (scanFromAddDialog && entries.size <= 1) {
+                        // Scan started from the single "নতুন লেনদেন" dialog: fill its fields.
+                        val first = entries.firstOrNull()
+                        val amountStr = first?.amountText
+                        val noteStr = first?.note?.ifBlank { null }
+                            ?: text.lines().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+                        pendingScanTargetAmount?.let { et ->
+                            if (!amountStr.isNullOrBlank() && et.text.isNullOrBlank()) et.setText(amountStr)
+                        }
+                        pendingScanTargetNote?.let { et ->
+                            val existing = et.text?.toString()?.trim().orEmpty()
+                            if (noteStr.isNotBlank() && (existing.isBlank() || existing == noteStr)) {
+                                et.setText(noteStr)
+                            }
+                        }
+                        Toast.makeText(this, R.string.scan_found, Toast.LENGTH_SHORT).show()
+                        return@addOnSuccessListener
                     }
-                    pendingScanTargetNote?.let { et ->
-                        val existing = et.text?.toString()?.trim().orEmpty()
-                        if (existing.isBlank()) et.setText(noteStr) else et.setText("$existing $noteStr")
+
+                    // Quick scan (or a multi-line list from the add dialog): show the
+                    // editable review list so all entries can be adjusted and saved together.
+                    if (scanFromAddDialog) {
+                        activeAddDialog?.dismiss()
                     }
-                    Toast.makeText(this, R.string.scan_found, Toast.LENGTH_SHORT).show()
+                    val rows = if (entries.isEmpty()) {
+                        val fallbackNote = text.lines()
+                            .map { it.trim() }
+                            .filter { it.isNotEmpty() }
+                            .take(3)
+                            .joinToString(" ")
+                            .take(120)
+                        mutableListOf(ScanEntry(note = fallbackNote))
+                    } else {
+                        entries.toMutableList()
+                    }
+                    showScanEntriesDialog(rows)
                 }
                 .addOnFailureListener {
                     Toast.makeText(this, R.string.scan_no_text, Toast.LENGTH_SHORT).show()
@@ -516,11 +580,182 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun toEnglishDigits(input: String): String {
-        val bnDigits = charArrayOf('০','১','২','৩','৪','৫','৬','৭','৮','৯')
-        var out = input
-        bnDigits.forEachIndexed { i, c -> out = out.replace(c, ('0' + i)) }
-        return out
+    // ---------------- Multi-entry scan review (স্ক্যান ফলাফল) ----------------
+
+    private inner class ScanRowHolder(
+        val root: View,
+        val etNote: EditText,
+        val etAmount: EditText,
+        val btnType: TextView
+    ) {
+        var type: Transaction.Type = Transaction.Type.EXPENSE
+    }
+
+    private fun showScanEntriesDialog(entries: MutableList<ScanEntry>) {
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_scan_entries, null)
+        val container = view.findViewById<LinearLayout>(R.id.scanListContainer)
+        val scroll = view.findViewById<ScrollView>(R.id.scanScroll)
+        val btnAddRow = view.findViewById<TextView>(R.id.btnAddScanRow)
+        val tvTotal = view.findViewById<TextView>(R.id.tvScanTotal)
+        val btnCancel = view.findViewById<MaterialButton>(R.id.btnCancelScan)
+        val btnSave = view.findViewById<MaterialButton>(R.id.btnSaveScan)
+
+        val holders = mutableListOf<ScanRowHolder>()
+        val dialog = MaterialAlertDialogBuilder(this).setView(view).create()
+
+        fun updateTotal() {
+            val total = holders.sumOf { h ->
+                ScanParser.toEnglishDigits(h.etAmount.text?.toString().orEmpty())
+                    .replace(",", "").trim().toDoubleOrNull() ?: 0.0
+            }
+            tvTotal.text = ScanParser.formatTotal(total)
+        }
+
+        fun applyTypeStyle(h: ScanRowHolder) {
+            val income = h.type == Transaction.Type.INCOME
+            h.btnType.text = getString(if (income) R.string.income else R.string.expense)
+            h.btnType.setBackgroundResource(if (income) R.drawable.bg_pill_income else R.drawable.bg_pill_expense)
+            h.btnType.setTextColor(
+                ContextCompat.getColor(this, if (income) R.color.income_green else R.color.expense_red)
+            )
+        }
+
+        fun updateScrollHeight() {
+            if (holders.size > 3) {
+                scroll.layoutParams = scroll.layoutParams.apply {
+                    height = (316 * resources.displayMetrics.density).toInt()
+                }
+            } else {
+                scroll.layoutParams = scroll.layoutParams.apply {
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                }
+            }
+        }
+
+        fun addRow(entry: ScanEntry) {
+            val row = LayoutInflater.from(this).inflate(R.layout.item_scan_entry, container, false)
+            val etNote = row.findViewById<EditText>(R.id.etScanNote)
+            val etAmount = row.findViewById<EditText>(R.id.etScanAmount)
+            val btnType = row.findViewById<TextView>(R.id.btnScanType)
+            val btnRemove = row.findViewById<TextView>(R.id.btnRemoveScanRow)
+            val holder = ScanRowHolder(row, etNote, etAmount, btnType)
+            holder.type = entry.type
+            attachBanglish(etNote)
+            etNote.setText(entry.note)
+            etAmount.setText(entry.amountText)
+            applyTypeStyle(holder)
+
+            val amountWatcher = object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) { updateTotal() }
+            }
+            etAmount.addTextChangedListener(amountWatcher)
+
+            btnType.setOnClickListener {
+                holder.type = if (holder.type == Transaction.Type.INCOME) {
+                    Transaction.Type.EXPENSE
+                } else {
+                    Transaction.Type.INCOME
+                }
+                applyTypeStyle(holder)
+            }
+            btnRemove.setOnClickListener {
+                container.removeView(row)
+                holders.remove(holder)
+                updateTotal()
+                updateScrollHeight()
+            }
+
+            holders.add(holder)
+            container.addView(row)
+            updateTotal()
+            updateScrollHeight()
+        }
+
+        entries.forEach { addRow(it) }
+
+        btnAddRow.setOnClickListener {
+            addRow(ScanEntry())
+            updateScrollHeight()
+        }
+
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnSave.setOnClickListener {
+            val valid = mutableListOf<Triple<ScanRowHolder, Double, String>>()
+            var invalidCount = 0
+            for (h in holders) {
+                val amountText = ScanParser.toEnglishDigits(h.etAmount.text?.toString().orEmpty())
+                    .replace(",", "").replace("৳", "").replace(" ", "").trim()
+                val amount = amountText.toDoubleOrNull()
+                val note = h.etNote.text?.toString()?.trim().orEmpty()
+                if (amount == null || amount <= 0.0) {
+                    if (note.isNotBlank()) invalidCount++
+                    continue
+                }
+                valid.add(Triple(h, amount, note))
+            }
+            if (valid.isEmpty()) {
+                Toast.makeText(this, R.string.scan_no_amount, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val now = Calendar.getInstance()
+            val baseTime = now.timeInMillis
+            valid.forEachIndexed { index, (h, amount, note) ->
+                store.addTransaction(
+                    Transaction(
+                        id = baseTime + index,
+                        accountId = selectedAccountId,
+                        type = h.type,
+                        amount = amount,
+                        note = note,
+                        timestamp = baseTime
+                    )
+                )
+            }
+            dialog.dismiss()
+            refresh()
+            Toast.makeText(
+                this,
+                getString(R.string.scan_saved_count, valid.size),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        dialog.show()
+    }
+
+    // ---------------- Banglish -> Bangla typing ----------------
+
+    private fun isBanglishEnabled(): Boolean =
+        getSharedPreferences("hisab_prefs", MODE_PRIVATE).getBoolean("banglish_enabled", true)
+
+    private fun setBanglishEnabled(enabled: Boolean) {
+        getSharedPreferences("hisab_prefs", MODE_PRIVATE).edit()
+            .putBoolean("banglish_enabled", enabled).apply()
+    }
+
+    /** Attach live Banglish->Bangla transliteration to a note/person/name field. */
+    private fun attachBanglish(editText: EditText) {
+        editText.addTextChangedListener(BanglishTextWatcher { isBanglishEnabled() })
+    }
+
+    private fun bindBanglishToggle(btn: MaterialButton) {
+        fun render() {
+            val on = isBanglishEnabled()
+            btn.text = getString(if (on) R.string.banglish_on else R.string.banglish_off)
+            btn.backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(this, if (on) R.color.green_light else android.R.color.transparent)
+            )
+            btn.setTextColor(
+                ContextCompat.getColor(this, if (on) R.color.green_dark else R.color.gray_text)
+            )
+        }
+        render()
+        btn.setOnClickListener {
+            setBanglishEnabled(!isBanglishEnabled())
+            render()
+        }
     }
 
     private fun confirmDeleteTransaction(tx: Transaction) {
@@ -541,6 +776,8 @@ class MainActivity : AppCompatActivity() {
         val etName = view.findViewById<TextInputEditText>(R.id.etAccountName)
         val btnSave = view.findViewById<MaterialButton>(R.id.btnSaveAccount)
         val btnCancel = view.findViewById<MaterialButton>(R.id.btnCancelAccount)
+
+        attachBanglish(etName)
 
         val dialog = MaterialAlertDialogBuilder(this).setView(view).create()
         btnCancel.setOnClickListener { dialog.dismiss() }

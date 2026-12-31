@@ -87,4 +87,14 @@
     <string name="debt_sheet_type">ধরন</string>
     <string name="debt_sheet_person">নাম</string>
     <string name="debt_sheet_note">নোট</string>
+    <string name="banglish_on">বাংলিশ→বাংলা: চালু</string>
+    <string name="banglish_off">বাংলিশ→বাংলা: বন্ধ</string>
+    <string name="scan_result_title">স্ক্যান ফলাফল</string>
+    <string name="scan_result_hint">প্রতিটি এন্ট্রি এখানে ঠিক (edit/delete) করে সব একসাথে সংরক্ষণ করুন।</string>
+    <string name="scan_add_row">+ আরও একটি সারি</string>
+    <string name="scan_save_all">সব সংরক্ষণ</string>
+    <string name="scan_total_zero">মোট: ৳ ০</string>
+    <string name="scan_saved_count">%1$d টি লেনদেন সংরক্ষিত হয়েছে</string>
+    <string name="scan_no_amount">কোনো সারিতে সঠিক টাকার পরিমাণ নেই</string>
+    <string name="scan_empty_row">খালি সারি</string>
 </resources>

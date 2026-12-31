@@ -27,6 +27,12 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
 
 > UI preview mockup of the refreshed MealKhata-inspired green design: overlapping balance card with income/expense ratio bar, quick action tiles (আয় · ব্যয় · স্ক্যান · এক্সপোর্ট), and date-grouped transactions (আজ / গতকাল), and a দেনা-পাওনা (debts & receivables) card with a full detail dialog.
 
+<p align="center">
+  <img src="docs/screenshots/scan-preview.png" alt="Hisab Khata multi-entry OCR scan result list with editable Bangla entries" width="42%" />
+</p>
+
+> **একাধিক এন্ট্রি স্ক্যান (v1.0.4):** ছবি থেকে স্ক্যান করা প্রতিটি লাইন (নোট + টাকা) আলাদা সারি হিসেবে আসে — এখানেই এডিট/ডিলিট/নতুন সারি যোগ করে **সব সংরক্ষণ** একসাথে করা যায়। নোট/নাম লেখার সময় **বাংলিশ→বাংলা** (Avro phonetic) টাইপিং চালু থাকে: `bazar` → `বাযার`, `khabar` → `খাবার`, `taka` → `তাকা`।
+
 ---
 
 ## ✨ Features
@@ -40,7 +46,8 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
 | **নতুন UI (মিল খাতা-অনুপ্রাণিত)** | Fresh green header, overlapping balance card with expense-ratio bar, quick action tiles (আয়/ব্যয়/স্ক্যান/এক্সপোর্ট), and **তারিখ অনুযায়ী গ্রুপ করা** লেনদেন (আজ / গতকাল)। |
 | **দেনা-পাওনার হিসাব** | প্রতিটি হিসাবের জন্য আলাদা **দেনা-পাওনা** খাতা: কার কাছে কত পাওনা, কাকে কত দেনা — নাম, টাকা, নোট ও তারিখসহ এন্ট্রি; মোট পাওনা/দেনা কার্ডে এক নজরে; "পরিশোধ" চাপলে এন্ট্রি মুছে যায়; Excel এক্সপোর্টে আলাদা শিটে যায়। |
 | **তারিখ অনুযায়ী দেখা** | Filter transactions by a selected date; long-press the date label to show all. |
-| **OCR স্ক্যান** | Scan text/numbers from camera or gallery using ML Kit and auto-fill amount/note. |
+| **OCR স্ক্যান (মাল্টি-এন্ট্রি)** | ক্যামেরা/গ্যালারি থেকে তালিকা স্ক্যান করলে প্রতিটি লাইন থেকে **নোট + টাকা** আলাদা করে একটি **স্ক্যান ফলাফল** তালিকায় আসে; প্রতিটি সারি এডিট/ডিলিট করা যায়, নতুন সারি যোগ করা যায়, মোট দেখায়, আর **সব সংরক্ষণ** একসাথে হয়। |
+| **বাংলিশ→বাংলা টাইপিং** | নোট/নাম ফিল্ডে ইংরেজি অক্ষরে টাইপ করলেই Avro phonetic নিয়মে বাংলা হয় (যেমন: `bazar` → `বাযার`, `khabar` → `খাবার`); প্রয়োজনে ডায়ালগের **বাংলিশ→বাংলা** বাটন দিয়ে বন্ধ/চালু করা যায়। |
 | **লোকাল সেভ (Offline)** | All data is saved locally on-device in app-private JSON storage (works offline). |
 | **Google Drive ব্যাকআপ/রিস্টোর** | Optional Google Sign-In + backup/restore to Google Drive `appDataFolder`. |
 | **Excel এক্সপোর্ট** | Export/share account transactions as an Excel-compatible `.xls` (SpreadsheetML) report. |
@@ -51,7 +58,9 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
 ## 📱 How to Use
 
 - **লেনদেন যোগ করুন:** `+ নতুন লেনদেন` বাটনে চাপুন → আয়/ব্যয় নির্বাচন করুন → পরিমাণ, বিবরণ, তারিখ দিন → **সংরক্ষণ**।
-- **OCR স্ক্যান:** লেনদেন ডায়ালগে **স্ক্যান (OCR)** চাপুন → ক্যামেরা বা গ্যালারি থেকে ছবি নিন/বেছে নিন।
+- **OCR স্ক্যান (একাধিক এন্ট্রি):** হোমের **স্ক্যান** টাইলে চাপুন → ক্যামেরা/গ্যালারি থেকে তালিকার ছবি দিন → **স্ক্যান ফলাফল** তালিকায় প্রতিটি এন্ট্রির নোট/টাকা/আয়-ব্যয় ঠিক করুন (প্রয়োজনে ✕ দিয়ে মুছুন বা **+ আরও একটি সারি** যোগ করুন) → **সব সংরক্ষণ**।
+- **একক স্ক্যান:** লেনদেন ডায়ালগে **স্ক্যান (OCR)** চাপলে একটিমাত্র এন্ট্রি পাওয়া গেলে সরাসরি ফর্মে বসে যায়; একাধিক লাইন পেলে উপরের তালিকা খোলে।
+- **বাংলিশ টাইপিং:** নোট/নাম ফিল্ডে `bazar khoroch` লিখলে স্বয়ংক্রিয়ভাবে `বাযার খরছ` হয়ে যায়। ইংরেজিতে রাখতে চাইলে ডায়ালগের **বাংলিশ→বাংলা** বাটন চেপে বন্ধ করুন।
 - **নতুন হিসাব:** মেনু → **নতুন হিসাব যোগ করুন** (যেমন: ব্যবসায়িক)।
 - **Excel এক্সপোর্ট:** মেনু → **Excel এক্সপোর্ট** (শেয়ার/সেভ করা যাবে)।
 - **Google ব্যাকআপ:** মেনু → **Google সাইন-ইন** → **Google Drive-এ ব্যাকআপ** / **Google Drive থেকে রিস্টোর**।
@@ -67,7 +76,8 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
 - **UI:** Material 3, ViewBinding, RecyclerView, TabLayout, ConstraintLayout
 - **Local Storage:** JSON file in app-private storage (offline-first)
 - **Google Integration:** Google Sign-In, Google Drive REST API (`appDataFolder`)
-- **OCR:** Google ML Kit Text Recognition
+- **OCR:** Google ML Kit Text Recognition (Latin script; handwritten Bangla OCR accuracy is limited, so scanned rows are always editable and can be added manually)
+- **Transliteration:** Avro Phonetic rules (JAvroPhonetic port, MPL-1.1) — `assets/phonetic.xml`
 - **Export:** SpreadsheetML `.xls` (no heavy spreadsheet dependency)
 
 ## 📂 Project Structure
@@ -174,6 +184,8 @@ If OAuth is not configured, the app still works fully with **local offline stora
 ## 📄 License
 
 This project is licensed under the **MIT License**. See [LICENSE](LICENSE).
+
+Third-party notices: the Banglish→Bangla transliteration engine ports [JAvroPhonetic](https://github.com/torifat/JAvroPhonetic) and uses Avro Phonetic rules from OmicronLab; those files (`app/src/main/java/com/hisabkhata/app/bangla/AvroPhoneticEngine.kt`, `app/src/main/assets/phonetic.xml`) are under the **Mozilla Public License 1.1** — see [licenses/MPL-1.1.txt](licenses/MPL-1.1.txt).
 
 ---
 

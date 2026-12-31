@@ -96,6 +96,14 @@
             android:layout_height="wrap_content"
             android:text="@string/scan"
             app:icon="@android:drawable/ic_menu_camera" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBanglish"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/banglish_on" />
     </LinearLayout>
 
     <LinearLayout
