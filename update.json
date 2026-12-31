@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.0.1",
-  "apkUrl": "https://github.com/shovonrdx/hisab-khata/releases/download/v1.0.1/HisabKhata-v1.0.1.apk",
-  "changelog": "• অ্যাপ ক্র্যাশ ও সাদা স্ক্রিন সমস্যা ঠিক করা হয়েছে\n• OTA আপডেট সিস্টেম যোগ করা হয়েছে\n• থিম ও স্টাইল স্থিতিশীল করা হয়েছে"
+  "versionCode": 3,
+  "versionName": "1.0.2",
+  "apkUrl": "https://github.com/shovonrdx/hisab-khata/releases/download/v1.0.2/HisabKhata-v1.0.2.apk",
+  "changelog": "• নতুন ফ্রেশ গ্রিন UI (মিল খাতা স্টাইল)\n• ব্যালেন্স কার্ডে ব্যয়-অনুপাত বার ও মাসের চিপ\n• কুইক অ্যাকশন: আয় · ব্যয় · স্ক্যান · এক্সপোর্ট\n• তারিখ অনুযায়ী গ্রুপ করা লেনদেন (আজ / গতকাল)"
 }
