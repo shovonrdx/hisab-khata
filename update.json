@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.0.4",
-  "apkUrl": "https://github.com/shovonrdx/hisab-khata/releases/download/v1.0.4/HisabKhata-v1.0.4.apk",
-  "changelog": "• নতুন: একাধিক এন্ট্রি স্ক্যান — তালিকা থেকে নোট+টাকা আলাদা সারি, এডিট/ডিলিট/নতুন সারি, সব একসাথে সংরক্ষণ\n• নতুন: বাংলিশ→বাংলা টাইপিং (Avro phonetic) — bazar → বাযার, khabar → খাবার; চালু/বন্ধ টগল\n• স্ক্যান ফলাফলে মোট ও আয়/ব্যয় টগল"
+  "versionCode": 6,
+  "versionName": "1.0.5",
+  "apkUrl": "https://github.com/shovonrdx/hisab-khata/releases/download/v1.0.5/HisabKhata-v1.0.5.apk",
+  "changelog": "• নতুন ক্লিন UI ও ভেক্টর খাতা লোগো\n• ৩-ডট মেনুতে সেটিংস: Gemini API কী, বাংলিশ টগল, Google/Drive, Excel, আপডেট\n• Gemini AI স্ক্যান (ঐচ্ছিক): হাতের লেখা বাংলা তালিকা পড়ে এডিটযোগ্য সারি বানায়; না থাকলে ML Kit fallback"
 }
