@@ -22,10 +22,10 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
 ## 📸 UI Preview
 
 <p align="center">
-  <img src="docs/screenshots/ui-preview-2.png" alt="Hisab Khata Bangla money manager app UI preview - dashboard, add transaction, business account" width="100%" />
+  <img src="docs/screenshots/ui-preview-3.png" alt="Hisab Khata Bangla money manager app UI preview - dashboard, add transaction, business account" width="100%" />
 </p>
 
-> UI preview mockup of the refreshed MealKhata-inspired green design: overlapping balance card with income/expense ratio bar, quick action tiles (আয় · ব্যয় · স্ক্যান · এক্সপোর্ট), and date-grouped transactions (আজ / গতকাল), and a দেনা-পাওনা (debts & receivables) card with a full detail dialog.
+> **v1.0.5 — আধুনিক ক্লিন UI ও নতুন ভেক্টর লোগো (খাতা):** গোল-কোণা গ্রিন হেডার, ওভারল্যাপিং ব্যালেন্স কার্ড, ক্লিন কুইক অ্যাকশন আইকন (আয় · ব্যয় · স্ক্যান · এক্সপোর্ট), দেনা-পাওনা কার্ড, তারিখ-গ্রুপ করা লেনদেন, **৩-ডট মেনুর ভেতরে সেটিংস** (Gemini API কী, বাংলিশ টগল, Google/Drive, Excel, আপডেট) এবং নতুন **ভেক্টর খাতা লোগো** (অ্যাপ আইকন + হেডার)।
 
 <p align="center">
   <img src="docs/screenshots/scan-preview.png" alt="Hisab Khata multi-entry OCR scan result list with editable Bangla entries" width="42%" />
@@ -46,6 +46,9 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
 | **নতুন UI (মিল খাতা-অনুপ্রাণিত)** | Fresh green header, overlapping balance card with expense-ratio bar, quick action tiles (আয়/ব্যয়/স্ক্যান/এক্সপোর্ট), and **তারিখ অনুযায়ী গ্রুপ করা** লেনদেন (আজ / গতকাল)। |
 | **দেনা-পাওনার হিসাব** | প্রতিটি হিসাবের জন্য আলাদা **দেনা-পাওনা** খাতা: কার কাছে কত পাওনা, কাকে কত দেনা — নাম, টাকা, নোট ও তারিখসহ এন্ট্রি; মোট পাওনা/দেনা কার্ডে এক নজরে; "পরিশোধ" চাপলে এন্ট্রি মুছে যায়; Excel এক্সপোর্টে আলাদা শিটে যায়। |
 | **তারিখ অনুযায়ী দেখা** | Filter transactions by a selected date; long-press the date label to show all. |
+| **AI স্ক্যান (Gemini Vision, ঐচ্ছিক)** | সেটিংস → **Gemini API কী** দিলে ক্যামেরা/গ্যালারির ছবি সরাসরি Gemini-তে যায় → **হাতের লেখা বাংলা তালিকাও** নোট+টাকা+আয়/ব্যয় হিসেবে ফেরত আসে। কী না থাকলে/ব্যর্থ হলে স্বয়ংক্রিয়ভাবে অন-ডিভাইস ML Kit OCR-এ fallback। কী শুধু ফোনে সংরক্ষিত থাকে, কোডে থাকে না। |
+| **সেটিংস মেনু** | হেডারের **৩-ডট (⋮)** মেনু → **সেটিংস**: Gemini API কী, বাংলিশ→বাংলা টাইপিং টগল, নতুন হিসাব, Excel এক্সপোর্ট, Google সাইন-ইন/ব্যাকআপ/রিস্টোর/সাইন-আউট, আপডেট চেক, অ্যাপ সম্পর্কে। |
+| **নতুন ভেক্টর লোগো** | খাতা/লেজার ধাঁচের **ভেক্টর (XML) লোগো** — অ্যাপ আইকন (adaptive) ও হেডারে ব্যবহৃত; কোনো রাস্টার ছবি নয়। |
 | **OCR স্ক্যান (মাল্টি-এন্ট্রি)** | ক্যামেরা/গ্যালারি থেকে তালিকা স্ক্যান করলে প্রতিটি লাইন থেকে **নোট + টাকা** আলাদা করে একটি **স্ক্যান ফলাফল** তালিকায় আসে; প্রতিটি সারি এডিট/ডিলিট করা যায়, নতুন সারি যোগ করা যায়, মোট দেখায়, আর **সব সংরক্ষণ** একসাথে হয়। |
 | **বাংলিশ→বাংলা টাইপিং** | নোট/নাম ফিল্ডে ইংরেজি অক্ষরে টাইপ করলেই Avro phonetic নিয়মে বাংলা হয় (যেমন: `bazar` → `বাযার`, `khabar` → `খাবার`); প্রয়োজনে ডায়ালগের **বাংলিশ→বাংলা** বাটন দিয়ে বন্ধ/চালু করা যায়। |
 | **লোকাল সেভ (Offline)** | All data is saved locally on-device in app-private JSON storage (works offline). |
@@ -58,7 +61,8 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
 ## 📱 How to Use
 
 - **লেনদেন যোগ করুন:** `+ নতুন লেনদেন` বাটনে চাপুন → আয়/ব্যয় নির্বাচন করুন → পরিমাণ, বিবরণ, তারিখ দিন → **সংরক্ষণ**।
-- **OCR স্ক্যান (একাধিক এন্ট্রি):** হোমের **স্ক্যান** টাইলে চাপুন → ক্যামেরা/গ্যালারি থেকে তালিকার ছবি দিন → **স্ক্যান ফলাফল** তালিকায় প্রতিটি এন্ট্রির নোট/টাকা/আয়-ব্যয় ঠিক করুন (প্রয়োজনে ✕ দিয়ে মুছুন বা **+ আরও একটি সারি** যোগ করুন) → **সব সংরক্ষণ**।
+- **AI স্ক্যান (Gemini):** সেটিংস → **Gemini API কী**-তে [Google AI Studio](https://aistudio.google.com/apikey)-র ফ্রি কী পেস্ট করে সেভ করুন → হোমের **স্ক্যান** টাইলে চাপুন → ক্যামেরা/গ্যালারি থেকে ছবি দিন → AI হাতের লেখা বাংলা তালিকাও পড়ে **স্ক্যান ফলাফল** তালিকায় দেখাবে → প্রতিটি সারি ঠিক করে **সব সংরক্ষণ**।
+- **OCR স্ক্যান (একাধিক এন্ট্রি, AI ছাড়া):** কী না থাকলে ML Kit OCR চলে → একই **স্ক্যান ফলাফল** তালিকা (এডিট/ডিলিট/নতুন সারি) → **সব সংরক্ষণ**।
 - **একক স্ক্যান:** লেনদেন ডায়ালগে **স্ক্যান (OCR)** চাপলে একটিমাত্র এন্ট্রি পাওয়া গেলে সরাসরি ফর্মে বসে যায়; একাধিক লাইন পেলে উপরের তালিকা খোলে।
 - **বাংলিশ টাইপিং:** নোট/নাম ফিল্ডে `bazar khoroch` লিখলে স্বয়ংক্রিয়ভাবে `বাযার খরছ` হয়ে যায়। ইংরেজিতে রাখতে চাইলে ডায়ালগের **বাংলিশ→বাংলা** বাটন চেপে বন্ধ করুন।
 - **নতুন হিসাব:** মেনু → **নতুন হিসাব যোগ করুন** (যেমন: ব্যবসায়িক)।
@@ -76,7 +80,7 @@ Track daily transactions, scan notes with OCR, back up to Google Drive, and expo
 - **UI:** Material 3, ViewBinding, RecyclerView, TabLayout, ConstraintLayout
 - **Local Storage:** JSON file in app-private storage (offline-first)
 - **Google Integration:** Google Sign-In, Google Drive REST API (`appDataFolder`)
-- **OCR:** Google ML Kit Text Recognition (Latin script; handwritten Bangla OCR accuracy is limited, so scanned rows are always editable and can be added manually)
+- **OCR:** Google ML Kit Text Recognition (on-device fallback, Latin script) + optional **Google Gemini API** (`gemini-2.5-flash` vision) for handwritten Bangla; scanned rows are always editable
 - **Transliteration:** Avro Phonetic rules (JAvroPhonetic port, MPL-1.1) — `assets/phonetic.xml`
 - **Export:** SpreadsheetML `.xls` (no heavy spreadsheet dependency)
 

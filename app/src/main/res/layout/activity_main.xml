@@ -17,24 +17,27 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="104dp">
+            android:paddingBottom="108dp">
 
-            <!-- ============ GREEN HEADER ============ -->
+            <!-- ============ HEADER ============ -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_bottom_round"
                 android:orientation="vertical"
-                android:paddingBottom="18dp">
+                android:paddingBottom="22dp">
 
                 <com.google.android.material.appbar.MaterialToolbar
                     android:id="@+id/toolbar"
                     android:layout_width="match_parent"
                     android:layout_height="?attr/actionBarSize"
                     android:background="@android:color/transparent"
+                    app:logo="@drawable/ic_logo_khata"
+                    app:logoDescription="@string/app_name"
                     app:title="@string/app_name"
-                    app:titleTextColor="@color/white"
                     app:titleTextAppearance="@style/HeaderTitle"
+                    app:subtitle="@string/app_tagline"
+                    app:subtitleTextAppearance="@style/HeaderSubtitle"
                     app:menu="@menu/main_menu" />
 
                 <com.google.android.material.tabs.TabLayout
@@ -42,15 +45,15 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@android:color/transparent"
-                    app:tabTextColor="#CFEFE0"
+                    app:tabTextColor="#C9ECDD"
                     app:tabSelectedTextColor="@color/white"
                     app:tabIndicatorColor="@color/white"
                     app:tabIndicatorHeight="3dp"
                     app:tabIndicatorFullWidth="false"
                     app:tabMode="scrollable"
                     app:tabGravity="start"
-                    app:tabPaddingStart="16dp"
-                    app:tabPaddingEnd="16dp"
+                    app:tabPaddingStart="18dp"
+                    app:tabPaddingEnd="18dp"
                     app:tabTextAppearance="@style/HeaderTab" />
             </LinearLayout>
 
@@ -59,10 +62,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="-14dp"
+                android:layout_marginTop="-18dp"
                 app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="24dp"
-                app:cardElevation="6dp"
+                app:cardCornerRadius="26dp"
+                app:cardElevation="4dp"
                 app:strokeWidth="0dp">
 
                 <LinearLayout
@@ -90,10 +93,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_chip_filter"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="4dp"
-                            android:text="এই মাস"
-                            android:textColor="@color/green_primary"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="5dp"
+                            android:text="ডিসেম্বর ২০২৬"
+                            android:textColor="@color/green_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -105,8 +108,9 @@
                         android:layout_marginTop="6dp"
                         android:text="৳ ০"
                         android:textColor="@color/black"
-                        android:textSize="34sp"
-                        android:textStyle="bold" />
+                        android:textSize="36sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="-0.01" />
 
                     <ProgressBar
                         android:id="@+id/pbExpenseRatio"
@@ -116,13 +120,12 @@
                         android:layout_marginTop="14dp"
                         android:max="100"
                         android:progress="0"
-                        android:progressTint="@color/expense_red"
-                        android:progressBackgroundTint="@color/green_light" />
+                        android:progressDrawable="@drawable/bg_progress" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="16dp"
                         android:orientation="horizontal">
 
                         <LinearLayout
@@ -135,20 +138,20 @@
                             android:orientation="horizontal"
                             android:padding="12dp">
 
-                            <TextView
+                            <ImageView
                                 android:layout_width="34dp"
                                 android:layout_height="34dp"
                                 android:background="@drawable/bg_circle_green"
-                                android:gravity="center"
-                                android:text="↓"
-                                android:textColor="@color/income_green"
-                                android:textSize="18sp"
-                                android:textStyle="bold" />
+                                android:contentDescription="@string/income"
+                                android:padding="7dp"
+                                android:src="@drawable/ic_arrow_down"
+                                app:tint="@color/income_green" />
 
                             <LinearLayout
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
+                                android:layout_marginStart="9dp"
+                                android:layout_weight="1"
                                 android:orientation="vertical">
 
                                 <TextView
@@ -162,9 +165,10 @@
                                     android:id="@+id/tvIncome"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
                                     android:text="৳ ০"
                                     android:textColor="@color/income_green"
-                                    android:textSize="15sp"
+                                    android:textSize="16sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
                         </LinearLayout>
@@ -179,20 +183,20 @@
                             android:orientation="horizontal"
                             android:padding="12dp">
 
-                            <TextView
+                            <ImageView
                                 android:layout_width="34dp"
                                 android:layout_height="34dp"
                                 android:background="@drawable/bg_circle_red"
-                                android:gravity="center"
-                                android:text="↑"
-                                android:textColor="@color/expense_red"
-                                android:textSize="18sp"
-                                android:textStyle="bold" />
+                                android:contentDescription="@string/expense"
+                                android:padding="7dp"
+                                android:src="@drawable/ic_arrow_up"
+                                app:tint="@color/expense_red" />
 
                             <LinearLayout
-                                android:layout_width="wrap_content"
+                                android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
+                                android:layout_marginStart="9dp"
+                                android:layout_weight="1"
                                 android:orientation="vertical">
 
                                 <TextView
@@ -206,9 +210,10 @@
                                     android:id="@+id/tvExpense"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
+                                    android:layout_marginTop="1dp"
                                     android:text="৳ ০"
                                     android:textColor="@color/expense_red"
-                                    android:textSize="15sp"
+                                    android:textSize="16sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
                         </LinearLayout>
@@ -221,8 +226,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="16dp"
-                android:baselineAligned="false"
+                android:layout_marginTop="18dp"
                 android:orientation="horizontal">
 
                 <LinearLayout
@@ -230,28 +234,26 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_chip_outline"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingVertical="12dp">
+                    android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
+                    <ImageView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
                         android:background="@drawable/bg_circle_green"
-                        android:gravity="center"
-                        android:text="↓"
-                        android:textColor="@color/income_green"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="@string/income"
+                        android:padding="14dp"
+                        android:src="@drawable/ic_arrow_down"
+                        app:tint="@color/income_green" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="আয়"
+                        android:text="@string/income"
                         android:textColor="@color/black"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -261,30 +263,27 @@
                     android:id="@+id/quickExpense"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_chip_outline"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingVertical="12dp">
+                    android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
+                    <ImageView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
                         android:background="@drawable/bg_circle_red"
-                        android:gravity="center"
-                        android:text="↑"
-                        android:textColor="@color/expense_red"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="@string/expense"
+                        android:padding="14dp"
+                        android:src="@drawable/ic_arrow_up"
+                        app:tint="@color/expense_red" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="ব্যয়"
+                        android:text="@string/expense"
                         android:textColor="@color/black"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -294,30 +293,27 @@
                     android:id="@+id/quickScan"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_chip_outline"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingVertical="12dp">
+                    android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
+                    <ImageView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
                         android:background="@drawable/bg_circle_blue"
-                        android:gravity="center"
-                        android:text="▣"
-                        android:textColor="@color/blue_soft"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="@string/scan"
+                        android:padding="14dp"
+                        android:src="@drawable/ic_scan"
+                        app:tint="@color/blue_soft" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="স্ক্যান"
+                        android:text="@string/scan_short"
                         android:textColor="@color/black"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -327,36 +323,32 @@
                     android:id="@+id/quickExport"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_chip_outline"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingVertical="12dp">
+                    android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="42dp"
-                        android:layout_height="42dp"
+                    <ImageView
+                        android:layout_width="52dp"
+                        android:layout_height="52dp"
                         android:background="@drawable/bg_circle_amber"
-                        android:gravity="center"
-                        android:text="⇩"
-                        android:textColor="@color/amber_soft"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:contentDescription="@string/export_excel"
+                        android:padding="14dp"
+                        android:src="@drawable/ic_download"
+                        app:tint="@color/amber_soft" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="এক্সপোর্ট"
+                        android:text="@string/export_short"
                         android:textColor="@color/black"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
-
 
             <!-- ============ DENA-PAWNA CARD ============ -->
             <com.google.android.material.card.MaterialCardView
@@ -364,13 +356,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="18dp"
                 android:clickable="true"
                 android:focusable="true"
                 app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="20dp"
+                app:cardCornerRadius="22dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#EEF3F0"
+                app:strokeColor="@color/card_border"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -398,10 +390,10 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_chip_filter"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="4dp"
+                            android:paddingHorizontal="11dp"
+                            android:paddingVertical="5dp"
                             android:text="@string/debt_details"
-                            android:textColor="@color/green_primary"
+                            android:textColor="@color/green_dark"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -419,7 +411,7 @@
                             android:layout_weight="1"
                             android:background="@drawable/bg_pill_income"
                             android:orientation="vertical"
-                            android:padding="12dp">
+                            android:padding="13dp">
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -446,7 +438,7 @@
                             android:layout_weight="1"
                             android:background="@drawable/bg_pill_expense"
                             android:orientation="vertical"
-                            android:padding="12dp">
+                            android:padding="13dp">
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -474,7 +466,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="20dp"
+                android:layout_marginTop="22dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -487,28 +479,36 @@
                     android:textSize="18sp"
                     android:textStyle="bold" />
 
-                <com.google.android.material.button.MaterialButton
+                <LinearLayout
                     android:id="@+id/btnFilterDate"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="0dp"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="6dp"
-                    android:text="তারিখ"
-                    android:textColor="@color/green_primary"
-                    android:textSize="13sp" />
-            </LinearLayout>
+                    android:background="@drawable/bg_chip_filter"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="7dp">
 
-            <TextView
-                android:id="@+id/tvDateFilter"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginBottom="4dp"
-                android:text="সব তারিখ"
-                android:textColor="@color/gray_text"
-                android:textSize="12sp" />
+                    <ImageView
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:contentDescription="@string/date"
+                        android:src="@drawable/ic_calendar"
+                        app:tint="@color/green_dark" />
+
+                    <TextView
+                        android:id="@+id/tvDateFilter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:text="সব তারিখ"
+                        android:textColor="@color/green_dark"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvEmpty"
@@ -516,6 +516,7 @@
                 android:layout_height="wrap_content"
                 android:layout_margin="32dp"
                 android:gravity="center"
+                android:lineSpacingExtra="4dp"
                 android:text="@string/no_transactions"
                 android:textColor="@color/gray_text"
                 android:textSize="15sp"
@@ -525,6 +526,7 @@
                 android:id="@+id/rvTransactions"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
                 android:nestedScrollingEnabled="false"
                 android:paddingHorizontal="16dp"
                 tools:listitem="@layout/item_transaction" />
@@ -538,11 +540,11 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="20dp"
-        android:text="@string/add_transaction"
+        android:text="@string/fab_add"
         android:textColor="@color/white"
         android:textStyle="bold"
         app:backgroundTint="@color/green_primary"
-        app:icon="@android:drawable/ic_input_add"
+        app:icon="@drawable/ic_add"
         app:iconTint="@color/white" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

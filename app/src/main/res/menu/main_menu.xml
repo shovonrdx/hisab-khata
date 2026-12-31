@@ -2,31 +2,8 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/action_add_account"
-        android:title="@string/add_account"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_export"
-        android:title="@string/export_excel"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_check_updates"
-        android:title="@string/check_updates"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_google_sign_in"
-        android:title="@string/google_sign_in"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_backup"
-        android:title="@string/backup_to_drive"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_restore"
-        android:title="@string/restore_from_drive"
-        app:showAsAction="never" />
-    <item
-        android:id="@+id/action_sign_out"
-        android:title="@string/google_sign_out"
-        app:showAsAction="never" />
+        android:id="@+id/action_settings"
+        android:icon="@drawable/ic_more_vert"
+        android:title="@string/menu_settings"
+        app:showAsAction="always" />
 </menu>

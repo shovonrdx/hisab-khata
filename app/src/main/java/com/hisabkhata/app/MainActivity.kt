@@ -18,6 +18,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
@@ -27,6 +28,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -492,10 +494,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun geminiApiKey(): String =
+        getSharedPreferences("hisab_prefs", MODE_PRIVATE)
+            .getString("gemini_api_key", "").orEmpty().trim()
+
+    private fun geminiModel(): String =
+        getSharedPreferences("hisab_prefs", MODE_PRIVATE)
+            .getString("gemini_model", GeminiOcr.DEFAULT_MODEL).orEmpty().ifBlank { GeminiOcr.DEFAULT_MODEL }
+
     private fun showScanChooser() {
-        val options = arrayOf(getString(R.string.scan_camera), getString(R.string.scan_gallery))
+        val options = arrayOf(
+            getString(R.string.scan_camera),
+            getString(R.string.scan_gallery),
+            getString(R.string.scan_key_item)
+        )
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.scan)
+            .setTitle(if (geminiApiKey().isNotBlank()) R.string.scan_chooser_title_ai else R.string.scan_chooser_title_plain)
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> {
@@ -506,6 +520,7 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                     1 -> pickImageLauncher.launch("image/*")
+                    2 -> showGeminiKeyDialog()
                 }
             }
             .show()
@@ -523,7 +538,40 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Use Gemini Vision when an API key is set; otherwise fall back to on-device ML Kit OCR. */
     private fun runOcrOnUri(uri: Uri) {
+        val key = geminiApiKey()
+        if (key.isBlank()) {
+            runMlkitOcr(uri)
+            return
+        }
+        Toast.makeText(this, R.string.scan_ai_running, Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val result = runCatching {
+                val image = GeminiOcr.prepareImage(this@MainActivity, uri)
+                    ?: error(getString(R.string.scan_ai_image_error))
+                GeminiOcr.scan(key, geminiModel(), image).getOrThrow()
+            }
+            result.onSuccess { entries ->
+                if (entries.isNotEmpty()) {
+                    handleScanEntries(entries, null)
+                } else {
+                    Toast.makeText(this@MainActivity, R.string.scan_ai_empty, Toast.LENGTH_SHORT).show()
+                    runMlkitOcr(uri)
+                }
+            }.onFailure { e ->
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(R.string.scan_ai_failed, e.message ?: "Error"),
+                    Toast.LENGTH_LONG
+                ).show()
+                runMlkitOcr(uri)
+            }
+        }
+    }
+
+    /** On-device OCR (ML Kit, Latin script). Used when no Gemini key is set or AI fails. */
+    private fun runMlkitOcr(uri: Uri) {
         try {
             val image = InputImage.fromFilePath(this, uri)
             recognizer.process(image)
@@ -533,44 +581,7 @@ class MainActivity : AppCompatActivity() {
                         Toast.makeText(this, R.string.scan_no_text, Toast.LENGTH_SHORT).show()
                         return@addOnSuccessListener
                     }
-                    val entries = ScanParser.parse(text)
-
-                    if (scanFromAddDialog && entries.size <= 1) {
-                        // Scan started from the single "নতুন লেনদেন" dialog: fill its fields.
-                        val first = entries.firstOrNull()
-                        val amountStr = first?.amountText
-                        val noteStr = first?.note?.ifBlank { null }
-                            ?: text.lines().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
-                        pendingScanTargetAmount?.let { et ->
-                            if (!amountStr.isNullOrBlank() && et.text.isNullOrBlank()) et.setText(amountStr)
-                        }
-                        pendingScanTargetNote?.let { et ->
-                            val existing = et.text?.toString()?.trim().orEmpty()
-                            if (noteStr.isNotBlank() && (existing.isBlank() || existing == noteStr)) {
-                                et.setText(noteStr)
-                            }
-                        }
-                        Toast.makeText(this, R.string.scan_found, Toast.LENGTH_SHORT).show()
-                        return@addOnSuccessListener
-                    }
-
-                    // Quick scan (or a multi-line list from the add dialog): show the
-                    // editable review list so all entries can be adjusted and saved together.
-                    if (scanFromAddDialog) {
-                        activeAddDialog?.dismiss()
-                    }
-                    val rows = if (entries.isEmpty()) {
-                        val fallbackNote = text.lines()
-                            .map { it.trim() }
-                            .filter { it.isNotEmpty() }
-                            .take(3)
-                            .joinToString(" ")
-                            .take(120)
-                        mutableListOf(ScanEntry(note = fallbackNote))
-                    } else {
-                        entries.toMutableList()
-                    }
-                    showScanEntriesDialog(rows)
+                    handleScanEntries(ScanParser.parse(text), text)
                 }
                 .addOnFailureListener {
                     Toast.makeText(this, R.string.scan_no_text, Toast.LENGTH_SHORT).show()
@@ -578,6 +589,136 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             Toast.makeText(this, R.string.scan_no_text, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /** Fill the single add dialog (one entry) or open the editable multi-entry review list. */
+    private fun handleScanEntries(entries: List<ScanEntry>, rawText: String?) {
+        if (scanFromAddDialog && entries.size <= 1) {
+            val first = entries.firstOrNull()
+            val amountStr = first?.amountText
+            val noteStr = first?.note?.ifBlank { null }
+                ?: rawText?.lines()?.firstOrNull { it.isNotBlank() }?.trim().orEmpty()
+            pendingScanTargetAmount?.let { et ->
+                if (!amountStr.isNullOrBlank() && et.text.isNullOrBlank()) et.setText(amountStr)
+            }
+            pendingScanTargetNote?.let { et ->
+                val existing = et.text?.toString()?.trim().orEmpty()
+                if (noteStr.isNotBlank() && (existing.isBlank() || existing == noteStr)) {
+                    et.setText(noteStr)
+                }
+            }
+            Toast.makeText(this, R.string.scan_found, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (scanFromAddDialog) {
+            activeAddDialog?.dismiss()
+        }
+        val rows = if (entries.isEmpty()) {
+            val fallbackNote = rawText.orEmpty().lines()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .take(3)
+                .joinToString(" ")
+                .take(120)
+            mutableListOf(ScanEntry(note = fallbackNote))
+        } else {
+            entries.toMutableList()
+        }
+        showScanEntriesDialog(rows)
+    }
+
+    // ---------------- Settings ----------------
+
+    private fun showSettingsDialog() {
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_settings, null)
+        val dialog = MaterialAlertDialogBuilder(this).setView(view).create()
+        val tvGeminiStatus = view.findViewById<TextView>(R.id.tvGeminiStatus)
+        val switchBanglish = view.findViewById<SwitchCompat>(R.id.switchBanglish)
+
+        fun render() {
+            val hasKey = geminiApiKey().isNotBlank()
+            tvGeminiStatus.text = getString(if (hasKey) R.string.settings_gemini_set else R.string.settings_gemini_not_set)
+            switchBanglish.isChecked = isBanglishEnabled()
+            val signedIn = driveBackup?.isSignedIn() == true
+            view.findViewById<View>(R.id.btnSettingsSignIn).visibility = if (signedIn) View.GONE else View.VISIBLE
+            view.findViewById<View>(R.id.btnSettingsSignOut).visibility = if (signedIn) View.VISIBLE else View.GONE
+        }
+
+        view.findViewById<View>(R.id.btnSettingsGemini).setOnClickListener {
+            dialog.dismiss()
+            showGeminiKeyDialog()
+        }
+        switchBanglish.setOnCheckedChangeListener { _, checked -> setBanglishEnabled(checked) }
+        view.findViewById<View>(R.id.btnSettingsAddAccount).setOnClickListener {
+            dialog.dismiss()
+            showAddAccountDialog()
+        }
+        view.findViewById<View>(R.id.btnSettingsExport).setOnClickListener {
+            dialog.dismiss()
+            exportCurrentAccount()
+        }
+        view.findViewById<View>(R.id.btnSettingsSignIn).setOnClickListener {
+            dialog.dismiss()
+            driveBackup?.let { signInLauncher.launch(it.getSignInIntent()) }
+        }
+        view.findViewById<View>(R.id.btnSettingsBackup).setOnClickListener {
+            dialog.dismiss()
+            backupToDrive()
+        }
+        view.findViewById<View>(R.id.btnSettingsRestore).setOnClickListener {
+            dialog.dismiss()
+            restoreFromDrive()
+        }
+        view.findViewById<View>(R.id.btnSettingsSignOut).setOnClickListener {
+            dialog.dismiss()
+            driveBackup?.signOut {
+                Toast.makeText(this, R.string.sign_out_success, Toast.LENGTH_SHORT).show()
+                invalidateOptionsMenu()
+            }
+        }
+        view.findViewById<View>(R.id.btnSettingsUpdate).setOnClickListener {
+            dialog.dismiss()
+            checkForUpdatesManually()
+        }
+        view.findViewById<View>(R.id.btnSettingsAbout).setOnClickListener {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.about_title)
+                .setMessage(getString(R.string.about_message, BuildConfig.VERSION_NAME))
+                .setPositiveButton(R.string.close, null)
+                .show()
+        }
+        view.findViewById<MaterialButton>(R.id.btnCloseSettings).setOnClickListener { dialog.dismiss() }
+
+        render()
+        dialog.show()
+    }
+
+    private fun showGeminiKeyDialog() {
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_gemini_key, null)
+        val etKey = view.findViewById<TextInputEditText>(R.id.etGeminiKey)
+        etKey.setText(geminiApiKey())
+        val builder = MaterialAlertDialogBuilder(this)
+            .setView(view)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val key = etKey.text?.toString()?.trim().orEmpty()
+                getSharedPreferences("hisab_prefs", MODE_PRIVATE).edit()
+                    .putString("gemini_api_key", key).apply()
+                Toast.makeText(
+                    this,
+                    if (key.isBlank()) R.string.gemini_key_removed else R.string.gemini_key_saved,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        if (geminiApiKey().isNotBlank()) {
+            builder.setNeutralButton(R.string.gemini_key_remove) { _, _ ->
+                getSharedPreferences("hisab_prefs", MODE_PRIVATE).edit()
+                    .remove("gemini_api_key").apply()
+                Toast.makeText(this, R.string.gemini_key_removed, Toast.LENGTH_SHORT).show()
+            }
+        }
+        builder.show()
     }
 
     // ---------------- Multi-entry scan review (স্ক্যান ফলাফল) ----------------
@@ -985,30 +1126,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
-        val signedIn = driveBackup?.isSignedIn() == true
-        menu.findItem(R.id.action_google_sign_in)?.isVisible = !signedIn
-        menu.findItem(R.id.action_sign_out)?.isVisible = signedIn
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
-            R.id.action_add_account -> { showAddAccountDialog(); true }
-            R.id.action_export -> { exportCurrentAccount(); true }
-            R.id.action_check_updates -> { checkForUpdatesManually(); true }
-            R.id.action_google_sign_in -> {
-                driveBackup?.let { signInLauncher.launch(it.getSignInIntent()) }
-                true
-            }
-            R.id.action_backup -> { backupToDrive(); true }
-            R.id.action_restore -> { restoreFromDrive(); true }
-            R.id.action_sign_out -> {
-                driveBackup?.signOut {
-                    Toast.makeText(this, R.string.sign_out_success, Toast.LENGTH_SHORT).show()
-                    invalidateOptionsMenu()
-                }
-                true
-            }
+            R.id.action_settings -> { showSettingsDialog(); true }
             else -> super.onOptionsItemSelected(item)
         }
     }

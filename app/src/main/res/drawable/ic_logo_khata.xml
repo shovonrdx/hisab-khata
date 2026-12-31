@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Ledger / khata book with cut-out lines and spiral binding rings -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M13,7h22a5,5 0 0 1 5,5v24a5,5 0 0 1 -5,5h-22a5,5 0 0 1 -5,-5v-24a5,5 0 0 1 5,-5zM19,16h15a1,1 0 0 1 0,2h-15a1,1 0 0 1 0,-2zM19,22h15a1,1 0 0 1 0,2h-15a1,1 0 0 1 0,-2zM19,28h10a1,1 0 0 1 0,2h-10a1,1 0 0 1 0,-2z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M4,13h7a1.5,1.5 0 0 1 0,3h-7a1.5,1.5 0 0 1 0,-3zM4,21h7a1.5,1.5 0 0 1 0,3h-7a1.5,1.5 0 0 1 0,-3zM4,29h7a1.5,1.5 0 0 1 0,3h-7a1.5,1.5 0 0 1 0,-3zM4,37h7a1.5,1.5 0 0 1 0,3h-7a1.5,1.5 0 0 1 0,-3z" />
+    <!-- little bookmark / taka tab -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,7h5a1,1 0 0 1 1,1v9l-3.5,-2.6l-3.5,2.6v-9a1,1 0 0 1 1,-1z" />
+</vector>
