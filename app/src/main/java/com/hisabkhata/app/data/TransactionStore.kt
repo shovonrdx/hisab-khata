@@ -151,8 +151,6 @@ class TransactionStore(private val context: Context) {
         }
     }
 
-    fun getFile(): File = file
-
     private fun defaultAccount() = Account(id = 1L, name = "ব্যক্তিগত", isDefault = true)
 
     private fun defaultData(): StoreData = StoreData(mutableListOf(defaultAccount()), mutableListOf())

@@ -1,103 +1,155 @@
-# হিসাব খাতা (Hisab Khata) — Bangla Money Manager Android App
+<div align="center">
 
-**হিসাব খাতা** একটি সহজ ও সুন্দর বাংলা মানি ম্যানেজার অ্যান্ড্রয়েড অ্যাপ। এটি Kotlin দিয়ে তৈরি এবং সম্পূর্ণ বাংলায় ব্যবহার করা যায়। ব্যক্তিগত ও ব্যবসায়িক হিসাব আলাদা করে আয়-ব্যয় ট্র্যাক করুন, লোকালি সেভ রাখুন, Google Drive-এ ব্যাকআপ নিন, এবং Excel-এ এক্সপোর্ট করুন।
+# 📒 হিসাব খাতা (Hisab Khata)
 
-## Features (ফিচারসমূহ)
+**Bangla Money Manager Android App — Kotlin + Material 3**
 
-- **সম্পূর্ণ বাংলা UI** — অ্যাপের নাম ও ইন্টারফেস বাংলা ভাষায়।
-- **ডিফল্ট ব্যক্তিগত ট্যাব** — শুরুতেই "ব্যক্তিগত" হিসাব থাকে।
-- **একাধিক হিসাব** — ব্যবসায়িক বা অন্য যেকোনো নামে নতুন হিসাব/ট্যাব যোগ করা যায়।
-- **আয়/ব্যয় এন্ট্রি** — টাকার পরিমাণ, বিবরণ এবং তারিখসহ লেনদেন যোগ করুন (তারিখ অনুযায়ী এন্ট্রি)।
-- **OCR স্ক্যান** — ক্যামেরা বা গ্যালারি থেকে ছবি স্ক্যান করে লেখা/সংখ্যা অটো-ফিল (ML Kit Text Recognition)।
-- **লোকাল সেভ** — সব ডাটা ফোনের লোকাল স্টোরেজে JSON ফাইল হিসেবে অফলাইনে সেভ থাকে।
-- **Google Sign-In + Drive ব্যাকআপ** — Google সাইন-ইন করে Google Drive (appDataFolder)-এ ব্যাকআপ ও রিস্টোর করা যায়।
-- **Excel এক্সপোর্ট** — যেকোনো হিসাবের লেনদেন Excel (.xls) ফাইলে এক্সপোর্ট/শেয়ার করুন।
-- **তারিখ ফিল্টার** — নির্দিষ্ট দিনের লেনদেন দেখতে তারিখ ফিল্টার ব্যবহার করুন।
-- **সারাংশ কার্ড** — মোট ব্যালেন্স, মোট আয় এবং মোট ব্যয় এক নজরে দেখুন।
+A simple, offline-first **Bangla (বাংলা) income/expense tracker** for personal and business accounts.  
+Track daily transactions, scan notes with OCR, back up to Google Drive, and export reports to Excel.
 
-## Tech Stack
+[![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#)
+[![Language](https://img.shields.io/badge/Language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](#)
+[![UI](https://img.shields.io/badge/UI-Material%203-1B8F5A?style=for-the-badge)](#)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
+[![Offline](https://img.shields.io/badge/Storage-Local%20Offline-first-10b981?style=for-the-badge)](#)
 
-- **Language:** Kotlin
-- **Min SDK:** 24 (Android 7.0+)
-- **Target SDK:** 34
-- **UI:** Material 3, ViewBinding, RecyclerView, TabLayout
-- **Storage:** Local JSON (app-private storage)
-- **Auth/Backup:** Google Sign-In, Google Drive REST API (appDataFolder)
-- **OCR:** Google ML Kit Text Recognition
-- **Export:** SpreadsheetML (.xls) — no external spreadsheet library required
+[Download APK](https://github.com/shovonrdx/hisab-khata/releases/latest) · [Features](#-features) · [Screenshots](#-ui-preview) · [Build](#-build-from-source) · [Google Drive Setup](#-google-drive-backup-setup-optional)
 
-## Project Structure
-
-```
-app/
-  src/main/
-    java/com/hisabkhata/app/
-      MainActivity.kt            # Main UI & app logic
-      ExcelExporter.kt           # Excel (.xls) export/share
-      DriveBackupManager.kt      # Google Sign-In + Drive backup/restore
-      data/TransactionStore.kt   # Local JSON storage
-      model/Account.kt           # Account model
-      model/Transaction.kt       # Transaction model
-      ui/TransactionAdapter.kt   # RecyclerView adapter
-    res/                         # Layouts, strings (Bangla), colors, theme
-```
-
-## Getting Started (Run Locally)
-
-1. **Clone the repo**
-   ```bash
-   git clone https://github.com/<your-username>/hisab-khata.git
-   cd hisab-khata
-   ```
-2. **Open in Android Studio** (Hedgehog or newer recommended).
-3. Let Gradle sync and download dependencies.
-4. Run on an Android device or emulator (Android 7.0+).
-
-### Build from command line
-
-```bash
-./gradlew assembleDebug
-```
-
-> Note: You need Android SDK (platform 34) and JDK 17 installed.
-
-## Google Drive Backup Setup (Optional)
-
-Google Drive backup requires an OAuth 2.0 client:
-
-1. Create a project in [Google Cloud Console](https://console.cloud.google.com/).
-2. Enable the **Google Drive API**.
-3. Configure the OAuth consent screen.
-4. Create an **OAuth 2.0 Client ID** (Android) with:
-   - Package name: `com.hisabkhata.app`
-   - Your app's SHA-1 signing certificate fingerprint
-5. Download and add the config if needed, then rebuild.
-
-Without this setup, the app still works fully with **local storage**. Google Sign-In/backup will show an error until OAuth is configured.
-
-## Permissions
-
-- `INTERNET` — Google Sign-In and Drive backup/restore.
-- `CAMERA` — OCR scanning from camera (optional; gallery scan works without it).
-
-## Screens / Usage
-
-- **লেনদেন যোগ করুন**: + বাটনে চাপুন, আয়/ব্যয় বেছে নিন, পরিমাণ/বিবরণ/তারিখ দিন, সংরক্ষণ করুন।
-- **স্ক্যান (OCR)**: লেনদেন ডায়ালগে "স্ক্যান (OCR)" চাপুন, ক্যামেরা বা ছবি বেছে নিন।
-- **নতুন হিসাব**: মেনু → "নতুন হিসাব যোগ করুন" (যেমন: ব্যবসায়িক)।
-- **Excel এক্সপোর্ট**: মেনু → "Excel এক্সপোর্ট"।
-- **ব্যাকআপ/রিস্টোর**: মেনু → Google সাইন-ইন → "Google Drive-এ ব্যাকআপ" / "Google Drive থেকে রিস্টোর"।
-- **তারিখ ফিল্টার**: "তারিখ" বাটনে চাপুন; সব দেখতে তারিখ টেক্সটে দীর্ঘ চাপুন।
-- **মুছুন**: লেনদেনে দীর্ঘ চাপুন (ডিলিট); ট্যাবে দীর্ঘ চাপুন (নন-ডিফল্ট হিসাব ডিলিট)।
-
-## Keywords (SEO)
-
-Bangla money manager, হিসাব খাতা, বাংলা মানি ম্যানেজার, Android expense tracker Bangla, income expense tracker Kotlin, personal finance app Bangla, হিসাব রাখার অ্যাপ, ব্যয় ট্র্যাকার, Google Drive backup money manager, OCR expense entry, Excel export expense tracker.
-
-## License
-
-This project is open-source. You can add an MIT license file if you plan to distribute it publicly.
+</div>
 
 ---
 
+## 📸 UI Preview
+
+<p align="center">
+  <img src="docs/screenshots/ui-preview.png" alt="Hisab Khata Bangla money manager app UI preview - dashboard, add transaction, business account" width="100%" />
+</p>
+
+> UI preview mockup showing the Bangla dashboard, date-wise transaction entry, OCR scan button, and business account tab.
+
+---
+
+## ✨ Features
+
+| Category | What it does |
+|---|---|
+| **বাংলা UI** | Full Bangla interface with the app name **হিসাব খাতা**. |
+| **ডিফল্ট ব্যক্তিগত হিসাব** | Starts with a default **ব্যক্তিগত** account tab. |
+| **একাধিক হিসাব** | Add business/other accounts (e.g., ব্যবসায়িক, পারিবারিক). Long-press a non-default tab to delete it. |
+| **আয়/ব্যয় এন্ট্রি** | Add income/expense with amount, note, and date (date picker). |
+| **তারিখ অনুযায়ী দেখা** | Filter transactions by a selected date; long-press the date label to show all. |
+| **OCR স্ক্যান** | Scan text/numbers from camera or gallery using ML Kit and auto-fill amount/note. |
+| **লোকাল সেভ (Offline)** | All data is saved locally on-device in app-private JSON storage (works offline). |
+| **Google Drive ব্যাকআপ/রিস্টোর** | Optional Google Sign-In + backup/restore to Google Drive `appDataFolder`. |
+| **Excel এক্সপোর্ট** | Export/share account transactions as an Excel-compatible `.xls` (SpreadsheetML) report. |
+| **সারাংশ কার্ড** | See total balance, total income, and total expense at a glance. |
+
+---
+
+## 📱 How to Use
+
+- **লেনদেন যোগ করুন:** `+ নতুন লেনদেন` বাটনে চাপুন → আয়/ব্যয় নির্বাচন করুন → পরিমাণ, বিবরণ, তারিখ দিন → **সংরক্ষণ**।
+- **OCR স্ক্যান:** লেনদেন ডায়ালগে **স্ক্যান (OCR)** চাপুন → ক্যামেরা বা গ্যালারি থেকে ছবি নিন/বেছে নিন।
+- **নতুন হিসাব:** মেনু → **নতুন হিসাব যোগ করুন** (যেমন: ব্যবসায়িক)।
+- **Excel এক্সপোর্ট:** মেনু → **Excel এক্সপোর্ট** (শেয়ার/সেভ করা যাবে)।
+- **Google ব্যাকআপ:** মেনু → **Google সাইন-ইন** → **Google Drive-এ ব্যাকআপ** / **Google Drive থেকে রিস্টোর**।
+- **ডিলিট:** লেনদেনে লং-প্রেস করলে ডিলিট অপশন আসে; নন-ডিফল্ট হিসাব ট্যাবে লং-প্রেস করে ডিলিট করা যায়।
+
+---
+
+## 🛠 Tech Stack
+
+- **Language:** Kotlin
+- **Min SDK:** 26 (Android 8.0+)
+- **Target/Compile SDK:** 34
+- **UI:** Material 3, ViewBinding, RecyclerView, TabLayout, ConstraintLayout
+- **Local Storage:** JSON file in app-private storage (offline-first)
+- **Google Integration:** Google Sign-In, Google Drive REST API (`appDataFolder`)
+- **OCR:** Google ML Kit Text Recognition
+- **Export:** SpreadsheetML `.xls` (no heavy spreadsheet dependency)
+
+## 📂 Project Structure
+
+```text
+app/src/main/java/com/hisabkhata/app/
+  MainActivity.kt            # Main screen, tabs, add/filter/export/backup flow
+  ExcelExporter.kt           # Excel (.xls) export + share
+  DriveBackupManager.kt      # Google Sign-In + Drive backup/restore
+  data/TransactionStore.kt   # Local JSON persistence
+  model/Account.kt           # Account model
+  model/Transaction.kt       # Transaction model
+  ui/TransactionAdapter.kt   # Transaction list adapter
+```
+
+---
+
+## 🚀 Build From Source
+
+### Prerequisites
+- Android Studio (Hedgehog+ recommended) / Android SDK Platform 34
+- JDK 17+
+- Android Build Tools / Gradle (wrapper included)
+
+### Build debug APK
+
+```bash
+git clone https://github.com/shovonrdx/hisab-khata.git
+cd hisab-khata
+# set sdk.dir in local.properties to your Android SDK path
+./gradlew assembleDebug
+```
+
+APK output:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+> A prebuilt debug APK is also available on the [Releases](https://github.com/shovonrdx/hisab-khata/releases/latest) page.
+
+---
+
+## 🔐 Google Drive Backup Setup (Optional)
+
+Google Drive backup needs OAuth configuration in Google Cloud Console:
+
+1. Create a project in [Google Cloud Console](https://console.cloud.google.com/).
+2. Enable **Google Drive API**.
+3. Configure the OAuth consent screen.
+4. Create an **OAuth 2.0 Client ID (Android)** with:
+   - Package name: `com.hisabkhata.app`
+   - Your signing certificate SHA-1
+5. Rebuild/install the app with the matching signing key.
+
+If OAuth is not configured, the app still works fully with **local offline storage** (Google sign-in/backup may fail until configured).
+
+---
+
+## 🔒 Permissions
+
+- `INTERNET` — Google Sign-In and Drive backup/restore.
+- `CAMERA` — OCR scan from camera (optional; gallery scan can work without camera).
+
+## 🧩 Notes
+
+- The APK in Releases is a **debug build** for testing/personal use.
+- OCR quality depends on image clarity and language/text style.
+- Google Drive backup stores app data in the app's Drive `appDataFolder`.
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License**. See [LICENSE](LICENSE).
+
+---
+
+## SEO Keywords
+
+Bangla money manager, হিসাব খাতা, Bangla expense tracker, income expense app Bangla, Android Kotlin money manager, personal finance Bangla app, ব্যবসায়িক হিসাব, ব্যয় ট্র্যাকার, Google Drive backup Android app, OCR expense entry, Excel export money manager, offline money manager Android.
+
+---
+
+<div align="center">
 Made with ❤️ for Bangla-speaking users.
+</div>
