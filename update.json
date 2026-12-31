@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "1.0.5",
-  "apkUrl": "https://github.com/shovonrdx/hisab-khata/releases/download/v1.0.5/HisabKhata-v1.0.5.apk",
-  "changelog": "• নতুন ক্লিন UI ও ভেক্টর খাতা লোগো\n• ৩-ডট মেনুতে সেটিংস: Gemini API কী, বাংলিশ টগল, Google/Drive, Excel, আপডেট\n• Gemini AI স্ক্যান (ঐচ্ছিক): হাতের লেখা বাংলা তালিকা পড়ে এডিটযোগ্য সারি বানায়; না থাকলে ML Kit fallback"
+  "versionCode": 7,
+  "versionName": "1.0.6",
+  "apkUrl": "https://github.com/shovonrdx/hisab-khata/releases/download/v1.0.6/HisabKhata-v1.0.6.apk",
+  "changelog": "• Bug fixes: GeminiOcr input stream, ScanParser note extraction, MainActivity height calculation\n• Performance: Optimized OCR prepareImage\n• Vector assets updated: ic_logo_khata, ic_launcher_foreground\n• Version 1.0.6 - stability and bug fixes"
 }
